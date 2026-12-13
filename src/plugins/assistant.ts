@@ -64,6 +64,8 @@ export type AssistantOptions = {
   launcherLabel?: string;
   /** Keep completed turns available across pages in the same tab. */
   resume?: boolean;
+  /** Start searches across all collections, even on a collection page. */
+  searchScope?: "site" | "collection";
   systemPrompt?: AssistantSystemPrompt;
   limits?: Partial<AssistantLimits>;
   rateLimiters?: Partial<AssistantRateLimiters>;
@@ -239,7 +241,7 @@ export function assistantPlugin(options: AssistantOptions): FibelPlugin {
             const tools = documentationTools(
               context,
               locale,
-              currentPage?.collection?.id,
+              options.searchScope === "site" ? undefined : currentPage?.collection?.id,
               limits,
             );
             const systemPrompt = buildSystemPrompt(
@@ -248,6 +250,7 @@ export function assistantPlugin(options: AssistantOptions): FibelPlugin {
               currentPage,
               options.systemPrompt,
               origin ?? url.origin,
+              options.searchScope,
             );
             const abort = new AbortController();
             const onRequestAbort = () => abort.abort();
@@ -384,7 +387,7 @@ function documentationTools(
 ) {
   const collectionHint =
     context.config.collections.length > 0
-      ? ` Omit collection to search the current collection, pass "all" to search everything, or pass one of: ${context.config.collections.map((collection) => collection.id).join(", ")}.`
+      ? ` Omit collection to search ${currentCollection ? "the current collection" : "all collections"}, pass "all" to search everything, or pass one of: ${context.config.collections.map((collection) => collection.id).join(", ")}.`
       : "";
   const searchDocs = defineTool({
     name: "search_docs",
@@ -472,6 +475,7 @@ function buildSystemPrompt(
   page: FibelPage | undefined,
   operatorPrompt: AssistantSystemPrompt | undefined,
   requestOrigin: string,
+  searchScope: AssistantOptions["searchScope"],
 ) {
   const promptContext = createSystemPromptContext(context, locale, page);
   const resolvedOperatorPrompt = resolveSystemPrompt(operatorPrompt, promptContext);
@@ -487,7 +491,9 @@ function buildSystemPrompt(
     `Match explanatory prose to the language used by the user's latest question. If that language is unclear, use ${promptContext.language}. The documentation or page language does not determine the answer language.`,
     "Answer simple questions about what the documented product is, its high-level capabilities, what the current page covers, or how to connect the active agent integrations directly from the trusted context below. Do not call tools when that context fully answers the question.",
     "For instructions, configuration, APIs, code, exact behavior, or any question not fully answered by the trusted context, call search_docs once. Answer from its documentation snippets when they fully answer the question; otherwise call read_doc once for the single most relevant result, then answer without calling another tool.",
-    page?.collection
+    searchScope === "site"
+      ? "Search all collections by default. Use the current page only when the reader refers to it. Narrow the search when the reader asks about a specific collection."
+      : page?.collection
       ? `Search the current "${page.collection.label}" collection first. Search all collections only when the question crosses collection boundaries or the current collection has no relevant result.`
       : "",
     "Base answers only on the trusted overview context and retrieved documentation, never on model training knowledge about this product. If those sources do not answer the question, say so.",
@@ -751,7 +757,7 @@ function renderAssistant(
         expand: "Chat vergrößern",
         restore: "Chat verkleinern",
         reset: "Neuer Chat",
-        suggest: "Was ist auf dieser Seite wichtig?",
+        suggest: "Wie steige ich am besten ein?",
         ready: "Bereit",
         thinking: "Durchsuche die Dokumentation …",
         error: "Der Assistent konnte nicht antworten. Bitte versuche es erneut.",
@@ -767,7 +773,7 @@ function renderAssistant(
         expand: "Maximize chat",
         restore: "Restore chat",
         reset: "New chat",
-        suggest: "What should I know about this page?",
+        suggest: "How do I get started?",
         ready: "Ready",
         thinking: "Searching the documentation …",
         error: "The assistant could not answer. Please try again.",
@@ -780,7 +786,7 @@ function renderAssistant(
     </button>
     <section class="fibel-assistant" id="fibel-assistant" data-fibel-assistant data-endpoint="${escapeHtml(endpoint)}" data-locale="${escapeHtml(page.locale.code)}" data-page="${escapeHtml(page.href)}" data-ready="${escapeHtml(labels.ready)}" data-thinking="${escapeHtml(labels.thinking)}" data-error="${escapeHtml(labels.error)}" data-limited="${escapeHtml(labels.limited)}" role="dialog" aria-label="${escapeHtml(labels.title)}" hidden>
       <div class="fibel-assistant__controls">
-        <div class="fibel-assistant__context"><strong>${escapeHtml(openLabel)}</strong><span>${escapeHtml(page.meta.title)}</span></div>
+        <div class="fibel-assistant__context"><strong>${escapeHtml(openLabel)}</strong></div>
         ${resume ? `<button type="button" class="fibel-assistant__reset" data-fibel-assistant-reset>${labels.reset}</button>` : ""}
         <button class="fibel-assistant__control fibel-assistant__expand" type="button" data-fibel-assistant-expand data-expand-label="${escapeHtml(labels.expand)}" data-restore-label="${escapeHtml(labels.restore)}" aria-label="${escapeHtml(labels.expand)}" title="${escapeHtml(labels.expand)}" aria-pressed="false">
           <span class="fibel-assistant__expand-icon">${expandIcon()}</span>

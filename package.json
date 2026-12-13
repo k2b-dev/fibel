@@ -1,6 +1,6 @@
 {
   "name": "@k2b/fibel",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Config-first documentation runtime for Markdown collections, custom SSR pages, search, and AI-ready source routes.",
   "type": "module",
   "main": "src/index.ts",

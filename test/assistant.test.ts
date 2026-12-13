@@ -14,7 +14,7 @@ import { renderAssistantMarkdown } from "../src/plugins/markdown";
 
 function docsProvider(
   requests: GenerateRequest[],
-  options: { href?: string; searchCollection?: string } = {},
+  options: { href?: string; searchCollection?: string; query?: string } = {},
 ): Provider {
   return {
     name: "test",
@@ -48,7 +48,7 @@ function docsProvider(
             id: "call-1",
             name: "search_docs",
             args: {
-              query: "theme",
+              query: options.query ?? "theme",
               ...(options.searchCollection
                 ? { collection: options.searchCollection }
                 : {}),
@@ -270,6 +270,8 @@ describe("assistant plugin", () => {
     expect(html).toMatch(/src="\/_fibel\/assistant\.js\?v=[^"]+"/);
     expect(html).not.toContain("fibel-assistant__header");
     expect(html).toContain("data-fibel-assistant-welcome");
+    expect(html).not.toContain("What should I know about this page?");
+    expect(html).toContain('<div class="fibel-assistant__context"><strong>Ask Fibel</strong></div>');
     expect(html).toMatch(/data-fibel-assistant-input[^>]+autofocus/);
     expect(html).toContain('data-fibel-assistant-send aria-label="Send"');
     expect(html).toContain('data-fibel-assistant-expand');
@@ -584,7 +586,7 @@ describe("assistant plugin", () => {
     expect(requests[0]?.systemPrompt).toContain("Guide English readers on /en/configuration for Fibel.");
   });
 
-  test("uses the current collection as assistant search context", async () => {
+  test.each(["site", "collection"] as const)("uses %s as assistant search context", async (scope) => {
     const requests: GenerateRequest[] = [];
     const app = await createFibelApp({
       ...config,
@@ -607,7 +609,8 @@ describe("assistant plugin", () => {
       plugins: [
         ...defaultPlugins(),
         assistantPlugin({
-          provider: docsProvider(requests, { href: "/en/ui/theme" }),
+          provider: docsProvider(requests, { query: "Light and dark mode", href: scope === "site" ? "/en/docs/theme" : "/en/ui/theme" }),
+          searchScope: scope,
           systemPrompt:
             "Collection: {{currentCollectionLabel}} ({{currentCollection}}) — {{currentCollectionDescription}}",
         }),
@@ -635,9 +638,13 @@ describe("assistant plugin", () => {
       "Collection: UI (ui) — Fibel component reference.",
     );
     expect(requests[0]?.systemPrompt).toContain("current_collection=ui");
-    expect(requests[0]?.systemPrompt).toContain(
-      'Search the current "UI" collection first.',
-    );
+    if (scope === "site") {
+      expect(requests[0]?.systemPrompt).toContain("Search all collections by default");
+      expect(JSON.stringify(requests[1]?.messages)).toContain("/en/docs/theme");
+      expect(JSON.stringify(requests[2]?.messages)).toContain("/en/docs/theme");
+      return;
+    }
+    expect(requests[0]?.systemPrompt).toContain('Search the current "UI" collection first.');
     expect(JSON.stringify(requests[1]?.messages)).toContain('"collection":"ui"');
     expect(JSON.stringify(requests[1]?.messages)).not.toContain("/en/docs/theme");
     expect(JSON.stringify(requests[2]?.messages)).toContain("/en/ui/theme");

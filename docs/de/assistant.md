@@ -30,6 +30,7 @@ export default defineFibel({
       provider: providerFromEnv(),
       launcherLabel: "Product fragen",
       resume: true,
+      searchScope: "site",
       systemPrompt: "Hilf Lesern bei der Konfiguration von Product. Antworte kurz und praktisch.",
     }),
   ],
@@ -68,9 +69,9 @@ OpenRouter erhält die Einstellung `none` für Reasoning. Bei anderen Anbietern 
 
 ## Gespräch auf der nächsten Seite fortsetzen
 
-Mit `resume: true` bleibt ein Gespräch beim Seitenwechsel im selben Tab erhalten. Das Fenster zeigt den Titel der aktuellen Seite und bietet eine editierbare Einstiegsfrage an. **Neuer Chat** leert das Gespräch im Arbeitsspeicher und beginnt ein neues. Schließen blendet das Fenster nur aus.
+Mit `resume: true` bleibt ein Gespräch beim Seitenwechsel im selben Tab erhalten. Das Fenster bietet eine editierbare Einstiegsfrage an. **Neuer Chat** leert das Gespräch im Arbeitsspeicher und beginnt ein neues. Schließen blendet das Fenster nur aus.
 
-Im `sessionStorage` liegen nur die zufällige Gesprächs-ID und der Öffnungszustand. Der Server prüft zusätzlich ein HttpOnly-Cookie. Das Laden der abgeschlossenen Antworten und Quellen ruft kein Modell auf und verbraucht kein Fragenkontingent. Jede neue Frage bezieht sich auf die aktuelle Seite.
+Im `sessionStorage` liegen nur die zufällige Gesprächs-ID sowie Größe und Öffnungszustand des Fensters. Der Server prüft zusätzlich ein HttpOnly-Cookie. Das Laden der abgeschlossenen Antworten und Quellen ruft kein Modell auf und verbraucht kein Fragenkontingent. Jede neue Frage bezieht sich auf die aktuelle Seite.
 
 Die Standardkonfiguration hält 48 Einträge im Modellkontext und zeigt bis zu 24 Frage-Antwort-Paare. Werkzeugaufrufe zählen zum Kontext. Ältere sichtbare Antworten können dem Modell deshalb schon fehlen. Nach einer Stunde Inaktivität läuft das Gespräch ab. Blockierter Browserspeicher kann die Wiederaufnahme verhindern. Ohne `resume` öffnet sich auf jeder Seite ein leeres Fenster.
 
@@ -171,7 +172,7 @@ Pro Request ergänzt das Plugin den vertrauenswürdigen Überblicks- und Agent-Z
 
 Eigene Seiten benötigen kein weiteres Tool und keine Registry. Ihr `content`-Markdown steht über die vorhandenen Such- und Lese-Tools bereit. Wird der Assistent auf einer eigenen Route geöffnet, löst Fibel diese Seite automatisch als aktuelle Seite auf.
 
-Auf Collection-Seiten durchsucht `search_docs` standardmäßig die aktuelle Collection. Für bereichsübergreifende Fragen kann das Modell eine andere Collection-ID oder `all` angeben. `read_doc` verlangt weiterhin genau einen kanonischen `href` aus dem Suchergebnis.
+Mit `searchScope: "site"` durchsucht der Assistent von jeder Seite aus alle sichtbaren Bereiche. Fragen zum gerade geöffneten Beispiel bleiben möglich. Ohne die Option beginnt `search_docs` in der aktuellen Collection. Für bereichsübergreifende Fragen kann das Modell eine andere Collection-ID oder `all` angeben. `read_doc` verlangt weiterhin genau einen kanonischen `href` aus dem Suchergebnis.
 
 ## Markdown-Antworten
 

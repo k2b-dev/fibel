@@ -54,6 +54,11 @@ export const assistantStyles = String.raw`
   inset: 1.25rem;
   width: auto;
   height: auto;
+  max-width: 58rem;
+  margin-inline: auto;
+}
+.fibel-assistant[data-expanded="true"] :is(.fibel-assistant__messages, .fibel-assistant__composer) {
+  padding-inline: max(1rem, (100% - 44rem) / 2);
 }
 .fibel-assistant__controls {
   display: flex;
@@ -64,7 +69,6 @@ export const assistantStyles = String.raw`
 }
 .fibel-assistant__context { min-width: 0; flex: 1; font-size: .9rem; }
 .fibel-assistant__context > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fibel-assistant__context span { font-size: .78rem; opacity: .7; }
 .fibel-assistant__reset, .fibel-assistant__welcome button {
   color: var(--fibel-accent-foreground-strong);
   background: var(--fibel-accent-surface);
@@ -356,7 +360,7 @@ export const assistantStyles = String.raw`
     height: auto;
     border-radius: .75rem;
   }
-  .fibel-assistant__expand { display: none; }
+  .fibel-assistant[data-expanded="true"] { inset: 0; border-radius: 0; padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom); }
 }
 @media (prefers-reduced-motion: reduce) {
   .fibel-assistant__messages { scroll-behavior: auto; }
@@ -471,17 +475,28 @@ if (root) {
 
   launcher?.addEventListener("click", () => setOpen(true));
   closeButton?.addEventListener("click", () => setOpen(false));
-  expandButton?.addEventListener("click", () => {
-    const expanded = root.dataset.expanded !== "true";
+  const setExpanded = (expanded) => {
     root.dataset.expanded = String(expanded);
     expandButton.setAttribute("aria-pressed", String(expanded));
     syncScrollLock();
-    focusInput();
     const label = expanded ? expandButton.dataset.restoreLabel : expandButton.dataset.expandLabel;
     if (label) {
       expandButton.setAttribute("aria-label", label);
       expandButton.setAttribute("title", label);
     }
+  };
+  const restoreSize = () => {
+    if (!conversation) return;
+    try { setExpanded(sessionStorage.getItem(key + ":large") === "1"); } catch {}
+  };
+  restoreSize();
+  expandButton?.addEventListener("click", () => {
+    const expanded = root.dataset.expanded !== "true";
+    setExpanded(expanded);
+    if (conversation) {
+      try { sessionStorage.setItem(key + ":large", expanded ? "1" : "0"); } catch {}
+    }
+    focusInput();
   });
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !root.hidden) setOpen(false);
@@ -610,6 +625,7 @@ if (root) {
       restored = false;
       messages.replaceChildren(welcome);
       welcome.hidden = false;
+      restoreSize();
       setOpen(reopen, false);
     }
     syncScrollLock();

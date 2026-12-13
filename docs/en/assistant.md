@@ -30,6 +30,7 @@ export default defineFibel({
       provider: providerFromEnv(),
       launcherLabel: "Ask Product",
       resume: true,
+      searchScope: "site",
       systemPrompt: "Help readers configure Product. Prefer short, practical answers.",
     }),
   ],
@@ -70,9 +71,9 @@ Custom providers must implement the Nessi 1.3 `Provider` streaming interface. Pa
 
 ## Keep a conversation across pages
 
-Set `resume: true` to continue a conversation when a reader follows a link in the same tab. The panel shows the current page title and offers a question the reader can edit before sending. **New chat** clears the current in-memory conversation and starts a fresh one. Closing the panel keeps the conversation available.
+Set `resume: true` to continue a conversation when a reader follows a link in the same tab. The panel offers a question the reader can edit before sending. **New chat** clears the current in-memory conversation and starts a fresh one. Closing the panel keeps the conversation available.
 
-Only a random conversation identifier and the panel's open state go into `sessionStorage`. Fibel also checks an HTTP-only session cookie. The browser requests completed answers and their sources from the server. Resuming a chat does not call the model or use a question from the rate limit. Each new question includes the current page as context.
+Only a random conversation identifier and the panel's size and open state go into `sessionStorage`. Fibel also checks an HTTP-only session cookie. The browser requests completed answers and their sources from the server. Resuming a chat does not call the model or use a question from the rate limit. Each new question includes the current page as context.
 
 The default store keeps up to 48 message entries and the panel shows up to 24 completed exchanges. Tool calls also count toward the model context limit, so earlier exchanges may remain visible after the model has forgotten them. The server expires inactive sessions after one hour by default. Storage restrictions may prevent a browser from resuming a chat. With `resume` omitted, the panel starts empty on each page as before.
 
@@ -173,7 +174,7 @@ For each request, the plugin adds the trusted overview and active agent-access c
 
 Custom pages need no additional tool or registry. Their `content` Markdown is available through the existing search and read tools, and opening the assistant on a custom route resolves that page as the current page automatically.
 
-On collection pages, `search_docs` searches the current collection by default. The model can pass another collection ID or `all` when a question crosses collection boundaries. `read_doc` still requires one exact canonical href returned by search.
+Set `searchScope: "site"` to search all visible collections from any page. Readers can still ask about the example in front of them. When you omit the option, `search_docs` starts in the current collection. The model can pass another collection ID or `all` when a question crosses collection boundaries. `read_doc` still requires one exact canonical href returned by search.
 
 ## Markdown answers
 
