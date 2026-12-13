@@ -62,6 +62,8 @@ export type AssistantSystemPrompt =
 export type AssistantOptions = {
   provider: Provider;
   launcherLabel?: string;
+  /** Keep completed turns available across pages in the same tab. */
+  resume?: boolean;
   systemPrompt?: AssistantSystemPrompt;
   limits?: Partial<AssistantLimits>;
   rateLimiters?: Partial<AssistantRateLimiters>;
@@ -91,6 +93,7 @@ type AssistantSource = {
 
 type SessionRecord = {
   store: Promise<SessionStore>;
+  history: { question: string; html: string; sources: Pick<AssistantSource, "title" | "href">[] }[];
   lastSeen: number;
 };
 
@@ -147,8 +150,8 @@ export function assistantPlugin(options: AssistantOptions): FibelPlugin {
         () => `<link rel="stylesheet" href="${escapeHtml(`${stylesheet}?v=${assistantCssVersion}`)}">`,
       );
       context.bodyItems.push((page) => {
-        if (options.enabled && !options.enabled(page, context)) return "";
-        return renderAssistant(page, context, limits, options.launcherLabel);
+        if (options.enabled && (page.meta.hidden || !options.enabled(page, context))) return "";
+        return renderAssistant(page, context, limits, options.launcherLabel, options.resume);
       });
     },
     routes(context) {
@@ -180,15 +183,31 @@ export function assistantPlugin(options: AssistantOptions): FibelPlugin {
             const locale = context.config.locales.some((item) => item.code === payload.locale)
               ? payload.locale
               : context.config.defaultLocale;
-            const currentPage = context.pages.find(
-              (page) => !page.meta.hidden && page.locale.code === locale && page.href === payload.page,
+            const requestedPage = context.pages.find(
+              (page) => page.locale.code === locale && page.href === payload.page,
             );
+            const currentPage = requestedPage?.meta.hidden ? undefined : requestedPage;
             if (options.enabled && (!currentPage || !options.enabled(currentPage, context))) {
               return jsonError(404, "assistant_disabled", "The assistant is not available on this page.");
             }
 
             const session = resolveSession(request);
-            const cookie = session.created ? sessionCookie(session.id, context, url, limits.sessionIdleSeconds) : undefined;
+            if (payload.conversation && (!options.resume || !requestedPage)) {
+              return jsonError(400, "invalid_conversation", "Cannot resume this conversation.");
+            }
+            const key = payload.conversation ? session.id + ":" + payload.conversation : session.id;
+            if (payload.action) {
+              if (payload.action === "clear" && activeSessions.has(session.id)) {
+                return jsonError(409, "already_running", "A response is still running.");
+              }
+              const record = sessions.get(key);
+              const expired = record && record.lastSeen < Date.now() - limits.sessionIdleSeconds * 1_000;
+              if (payload.action === "clear" || expired) sessions.delete(key);
+              return Response.json({ history: sessions.get(key)?.history ?? [] }, {
+                headers: { "Cache-Control": "no-store" },
+              });
+            }
+            const cookie = session.created || payload.conversation ? sessionCookie(session.id, context, url, limits.sessionIdleSeconds) : undefined;
             const limited = await checkLimits(session.id, rateLimiters);
             if (limited) {
               return withCookie(
@@ -210,7 +229,7 @@ export function assistantPlugin(options: AssistantOptions): FibelPlugin {
 
             let store: SessionStore;
             try {
-              store = await getSessionStore(session.id, sessions, options.createSessionStore, limits);
+              store = await getSessionStore(key, sessions, options.createSessionStore, limits);
             } catch {
               activeSessions.delete(session.id);
               activeCount -= 1;
@@ -243,12 +262,14 @@ export function assistantPlugin(options: AssistantOptions): FibelPlugin {
                 const readSources = new Map<string, AssistantSource>();
                 let assistantMarkdown = "";
                 let renderedMarkdown = "";
+                let renderedHtml = "";
                 let publicError: string | undefined;
                 const send = (event: unknown) => controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
                 const sendRenderedMarkdown = () => {
                   if (!assistantMarkdown.trim() || assistantMarkdown === renderedMarkdown) return;
                   renderedMarkdown = assistantMarkdown;
-                  send({ type: "rendered", html: renderAssistantMarkdown(assistantMarkdown) });
+                  renderedHtml = renderAssistantMarkdown(assistantMarkdown);
+                  send({ type: "rendered", html: renderedHtml });
                 };
                 const scheduleRenderedMarkdown = timing.throttle(sendRenderedMarkdown, 80);
 
@@ -262,7 +283,6 @@ export function assistantPlugin(options: AssistantOptions): FibelPlugin {
                     maxTurns: limits.maxTurns,
                     maxOutputTokens: limits.maxOutputTokens,
                     maxToolResultChars: limits.maxToolResultChars,
-                    disableReasoning: true,
                     signal: abort.signal,
                   });
 
@@ -302,6 +322,15 @@ export function assistantPlugin(options: AssistantOptions): FibelPlugin {
                       if (event.reason === "stop") {
                         scheduleRenderedMarkdown.cancel();
                         sendRenderedMarkdown();
+                        const record = payload.conversation && sessions.get(key);
+                        if (record && assistantMarkdown.trim()) {
+                          record.history.push({
+                            question: payload.message,
+                            html: renderedHtml,
+                            sources: [...sources.values()].slice(0, limits.maxSearchResults).map(({ title, href }) => ({ title, href })),
+                          });
+                          while (record.history.length * 2 > limits.maxSessionEntries) record.history.shift();
+                        }
                         send({ type: "done", usage: event.aggregate.usage });
                       } else if (event.reason !== "aborted") {
                         send({ type: "error", code: event.reason, message: publicError ?? reasonMessage(event.reason) });
@@ -577,7 +606,7 @@ function resolveSystemPrompt(
 async function readPayload(
   request: Request,
   maxInputChars: number,
-): Promise<{ message: string; locale: string; page: string } | { response: Response }> {
+): Promise<{ message: string; locale: string; page: string; conversation?: string; action?: "history" | "clear" } | { response: Response }> {
   const contentLength = Number(request.headers.get("content-length") ?? "0");
   if (Number.isFinite(contentLength) && contentLength > maxInputChars * 4 + 2_000) {
     return { response: jsonError(413, "request_too_large", "The request is too large.") };
@@ -607,11 +636,21 @@ async function readPayload(
   const message = typeof payload.message === "string" ? payload.message.trim() : "";
   const locale = typeof payload.locale === "string" ? payload.locale : "";
   const page = typeof payload.page === "string" ? payload.page : "";
+  const conversation = payload.conversation;
+  if (conversation !== undefined && (typeof conversation !== "string" || !z.uuidv4().safeParse(conversation).success)) {
+    return { response: jsonError(400, "invalid_conversation", "Invalid conversation identifier.") };
+  }
+  if (payload.action !== undefined) {
+    if (!conversation || (payload.action !== "history" && payload.action !== "clear")) {
+      return { response: jsonError(400, "invalid_action", "Invalid conversation action.") };
+    }
+    return { message: "", locale, page, conversation, action: payload.action };
+  }
   if (!message) return { response: jsonError(400, "empty_message", "Enter a message.") };
   if (message.length > maxInputChars) {
     return { response: jsonError(413, "message_too_long", `Messages are limited to ${maxInputChars} characters.`) };
   }
-  return { message, locale, page };
+  return { message, locale, page, conversation };
 }
 
 async function checkLimits(sessionId: string, limiters: AssistantRateLimiters) {
@@ -648,7 +687,7 @@ async function getSessionStore(
   }
 
   const store = Promise.resolve(createStore ? createStore(sessionId) : boundedMemoryStore(limits.maxSessionEntries));
-  sessions.set(sessionId, { store, lastSeen: now });
+  sessions.set(sessionId, { store, history: [], lastSeen: now });
   return store;
 }
 
@@ -694,6 +733,7 @@ function renderAssistant(
   context: FibelContext,
   limits: AssistantLimits,
   launcherLabel?: string,
+  resume?: boolean,
 ) {
   const internal = joinUrl(context.config.routing.basePath, context.config.routing.internalPath);
   const endpoint = joinUrl(internal, "assistant");
@@ -710,6 +750,8 @@ function renderAssistant(
         close: "Schließen",
         expand: "Chat vergrößern",
         restore: "Chat verkleinern",
+        reset: "Neuer Chat",
+        suggest: "Was ist auf dieser Seite wichtig?",
         ready: "Bereit",
         thinking: "Durchsuche die Dokumentation …",
         error: "Der Assistent konnte nicht antworten. Bitte versuche es erneut.",
@@ -724,6 +766,8 @@ function renderAssistant(
         close: "Close",
         expand: "Maximize chat",
         restore: "Restore chat",
+        reset: "New chat",
+        suggest: "What should I know about this page?",
         ready: "Ready",
         thinking: "Searching the documentation …",
         error: "The assistant could not answer. Please try again.",
@@ -736,6 +780,8 @@ function renderAssistant(
     </button>
     <section class="fibel-assistant" id="fibel-assistant" data-fibel-assistant data-endpoint="${escapeHtml(endpoint)}" data-locale="${escapeHtml(page.locale.code)}" data-page="${escapeHtml(page.href)}" data-ready="${escapeHtml(labels.ready)}" data-thinking="${escapeHtml(labels.thinking)}" data-error="${escapeHtml(labels.error)}" data-limited="${escapeHtml(labels.limited)}" role="dialog" aria-label="${escapeHtml(labels.title)}" hidden>
       <div class="fibel-assistant__controls">
+        <div class="fibel-assistant__context"><strong>${escapeHtml(openLabel)}</strong><span>${escapeHtml(page.meta.title)}</span></div>
+        ${resume ? `<button type="button" class="fibel-assistant__reset" data-fibel-assistant-reset>${labels.reset}</button>` : ""}
         <button class="fibel-assistant__control fibel-assistant__expand" type="button" data-fibel-assistant-expand data-expand-label="${escapeHtml(labels.expand)}" data-restore-label="${escapeHtml(labels.restore)}" aria-label="${escapeHtml(labels.expand)}" title="${escapeHtml(labels.expand)}" aria-pressed="false">
           <span class="fibel-assistant__expand-icon">${expandIcon()}</span>
           <span class="fibel-assistant__restore-icon">${restoreIcon()}</span>
@@ -743,7 +789,10 @@ function renderAssistant(
         <button class="fibel-assistant__control fibel-assistant__close" type="button" data-fibel-assistant-close aria-label="${escapeHtml(labels.close)}">${closeIcon()}</button>
       </div>
       <div class="fibel-assistant__messages" data-fibel-assistant-messages aria-live="polite">
-        <p class="fibel-assistant__welcome" data-fibel-assistant-welcome>${escapeHtml(labels.welcome)}</p>
+        <div class="fibel-assistant__welcome" data-fibel-assistant-welcome>
+          <p>${escapeHtml(labels.welcome)}</p>
+          <button type="button" data-fibel-assistant-suggest>${labels.suggest}</button>
+        </div>
       </div>
       <div class="fibel-assistant__composer">
         <p class="fibel-assistant__status" data-fibel-assistant-status aria-live="polite" hidden></p>

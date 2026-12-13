@@ -5,7 +5,7 @@
     "": {
       "name": "@k2b/fibel",
       "dependencies": {
-        "@k2b/nessi": "^0.12.0",
+        "@k2b/nessi": "^1.3.1",
         "@k2b/stdlib": "^0.25.0",
         "@modelcontextprotocol/sdk": "1.30.0",
         "bun-plugin-tailwind": "^0.1.2",
@@ -98,7 +98,7 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@k2b/nessi": ["@k2b/nessi@0.12.0", "", { "dependencies": { "zod": "^4.3.0" } }, "sha512-1yxW7UWmpeoUTw8hvYrm5IF/8YwZLzcBwbczzAvYxqSfZ/k9xHn0dDvoo8P7eHnj82P4TlsY85xUQ2NJHuj6Vg=="],
+    "@k2b/nessi": ["@k2b/nessi@1.3.1", "", { "dependencies": { "zod": "^4.3.0" } }, "sha512-/B8Zletpr5Vnd+mHIP4Nso0qbgEzoH0FSopx/NC0UylnSLPKcb/55TU4jy7RADMq2P/QWW4BGQTieP8gJN2nhw=="],
 
     "@k2b/ssr": ["@k2b/ssr@0.12.0", "", { "dependencies": { "@babel/core": "^7.29.7", "@babel/preset-typescript": "^7.29.7", "@types/babel__core": "^7.20.5", "babel-preset-solid": "^1.9.12", "seroval": "^1.5.5" }, "peerDependencies": { "elysia": "^1.0.0", "hono": "^4.0.0", "solid-js": "^1.9.0" }, "optionalPeers": ["elysia", "hono"] }, "sha512-71Yg65mfkpVuBSaq0m+QZyvw5KL4uvFVKnZREjNmXVf0K4+IpNWbCcM+fVXbPnzVMr48+FEM9n0/c1E6Jq7yPA=="],
 

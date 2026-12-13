@@ -7,6 +7,24 @@ import config from "./fixture-config";
 describe("fibel app", () => {
   beforeAll(() => buildFibelStyles(resolveConfig(config).root, true));
 
+  test("reader uses real article anchors and opens just the current section", async () => {
+    const app = await createFibelApp({ ...config, plugins: defaultPlugins({ layout: { reader: true } }) });
+    const html = await (await app.fetch(new Request("http://localhost/en/configuration"))).text();
+    expect(html).toContain('class="fibel-outline"');
+    expect(html).toContain('class="fibel-jump"');
+    expect(html.match(/<details class="group" open>/g)).toHaveLength(1);
+    expect(html).toContain('href="/en/configuration" aria-current="page"');
+    const outline = html.split('<aside class="fibel-outline">')[1]!.split("</aside>")[0]!;
+    expect(outline).toContain('href="#minimal-config"');
+    for (const [, id] of outline.matchAll(/href="#([^"]+)"/g)) {
+      expect(html).toContain('<h2 id="' + decodeURIComponent(id!) + '"');
+    }
+    const original = await createFibelApp(config);
+    const plain = await (await original.fetch(new Request("http://localhost/en/configuration"))).text();
+    expect(plain).not.toContain('class="fibel-outline"');
+    expect(plain.match(/<details class="group" open>/g)!.length).toBeGreaterThan(1);
+  });
+
   test("renders a localized page", async () => {
     const app = await createFibelApp(config);
     const response = await app.fetch(new Request("http://localhost/en"));

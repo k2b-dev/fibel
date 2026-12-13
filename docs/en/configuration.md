@@ -5,7 +5,7 @@ section: Start
 order: 2
 description: Configure content folders, routes, locales, assets, headers, custom pages, frontmatter, theme, and plugins.
 tags: [config, reference]
-updated: 2026-06-09
+updated: 2026-12-13
 ---
 
 # Configuration
@@ -27,6 +27,23 @@ export default defineFibel({
 ```
 
 `title` is used for branding and metadata. `description` is the default site description. `siteUrl` is used for canonical URLs and SEO files.
+
+## Reading long guides
+
+To open only the current sidebar section and give articles a narrower reading column, pass layout options to `defaultPlugins`.
+
+```ts
+import { defaultPlugins, defineFibel } from "@k2b/fibel";
+
+export default defineFibel({
+  title: "Product Docs",
+  plugins: defaultPlugins({ layout: { reader: true } }),
+});
+```
+
+Markdown articles with at least three linked second-level headings get an **On this page** navigation panel. It highlights the current section on wide screens. On smaller screens readers can expand the list above the article. Full-width pages keep their own layout.
+
+If your header already links to every collection, add `collectionNavigation: "mobile"` inside `layout` to keep those sidebar links only on small screens. With the header disabled, collection links stay visible. Both layout changes are optional.
 
 ## Content and assets
 

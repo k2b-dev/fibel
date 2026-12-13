@@ -1,7 +1,6 @@
 import { describe, expect, spyOn, test } from "bun:test";
 import type {
   GenerateRequest,
-  GenerateResult,
   Provider,
   StreamEvent,
 } from "@k2b/nessi/ai";
@@ -78,9 +77,6 @@ function customPageProvider(requests: GenerateRequest[]): Provider {
         usage: { input: 5, output: 2, total: 7 },
         finishReason: "stop",
       };
-    },
-    async complete(): Promise<GenerateResult> {
-      throw new Error("complete() is not used by this test");
     },
   };
 }

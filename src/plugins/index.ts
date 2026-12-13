@@ -4,7 +4,7 @@ import { assistantPlugin } from "./assistant";
 import { blogPlugin } from "./blog";
 import { i18nPlugin } from "./i18n";
 import { imprintPlugin } from "./imprint";
-import { layoutPlugin } from "./layout";
+import { layoutPlugin, type LayoutOptions } from "./layout";
 import { llmsPlugin } from "./llms";
 import { markdownPlugin } from "./markdown";
 import { mcpPlugin } from "./mcp";
@@ -32,6 +32,6 @@ export type { LayoutOptions } from "./layout";
 export type { RateLimiter, RateLimitResult } from "./rate-limit";
 export type { McpOptions } from "./mcp";
 
-export function defaultPlugins(): FibelPlugin[] {
-  return [markdownPlugin(), themePlugin(), i18nPlugin(), seoPlugin(), llmsPlugin(), assetsPlugin(), searchPlugin(), poweredByPlugin(), layoutPlugin()];
+export function defaultPlugins(options: { layout?: LayoutOptions } = {}): FibelPlugin[] {
+  return [markdownPlugin(), themePlugin(), i18nPlugin(), seoPlugin(), llmsPlugin(), assetsPlugin(), searchPlugin(), poweredByPlugin(), layoutPlugin(options.layout)];
 }

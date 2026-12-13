@@ -183,7 +183,11 @@ export default defineFibel({
 
 - `mcpPlugin()` exposes visible Markdown through read-only documentation tools.
 - `assistantPlugin()` answers from visible documentation and has bounded
-  in-memory limits by default; keep provider credentials server-side.
+  in-memory limits by default. Keep provider credentials server-side.
+  Use `resume: true` for a tab-scoped conversation across pages.
+- Use `defaultPlugins({ layout: { reader: true } })` for a compact sidebar
+  and an outline on long Markdown guides. Set `collectionNavigation` to
+  `"mobile"` only when the header already links to all collections.
 - `agentSkillsPlugin()` publishes self-contained `skills/*/SKILL.md` files at
   `/.well-known/agent-skills/`. Each directory name must match the skill's
   frontmatter `name`.

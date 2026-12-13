@@ -5,7 +5,7 @@ section: Integrierte Plugins
 order: 28
 description: Begrenzter Dokumentationschat mit Nessi, standardmäßigem In-Memory-Rate-Limit von Sync und optional geteilter Infrastruktur.
 tags: [plugins, ki, nessi, rate-limit]
-updated: 2026-07-29
+updated: 2026-12-13
 ---
 
 # Dokumentationsassistent
@@ -29,6 +29,7 @@ export default defineFibel({
     assistantPlugin({
       provider: providerFromEnv(),
       launcherLabel: "Product fragen",
+      resume: true,
       systemPrompt: "Hilf Lesern bei der Konfiguration von Product. Antworte kurz und praktisch.",
     }),
   ],
@@ -61,7 +62,17 @@ Die Provider-Keys heißen:
 
 `FIBEL_AI_MODEL` ist immer erforderlich. Fehlende oder unbekannte Konfiguration bricht den Start ab, statt einen nicht funktionierenden Chat anzuzeigen.
 
-Für Provider-spezifische Einstellungen außerhalb des Env-Helfers kann ein beliebiger Nessi-`Provider` erzeugt und an `assistantPlugin` übergeben werden.
+Fibel 0.8 nutzt Nessi 1.3 und für alle sechs Anbieter deren OpenAI-kompatible Schnittstelle. Das Modell muss Streaming und Werkzeugaufrufe unterstützen. Für Anthropic und Ollama ergänzt Fibel bei Bedarf `/v1`. Für Gemini setzt Fibel `/openai` an die Stelle des bisherigen Suffixes `/models`. Bei den anderen Anbietern endet die Basisadresse vor `/chat/completions`.
+
+OpenRouter erhält die Einstellung `none` für Reasoning. Bei anderen Anbietern gilt die Voreinstellung des Modells. Das kann Kosten und Antwortzeit verändern. Für eigene Vorgaben kannst du einen Nessi-1.3-`Provider` mit Streaming direkt an `assistantPlugin` übergeben.
+
+## Gespräch auf der nächsten Seite fortsetzen
+
+Mit `resume: true` bleibt ein Gespräch beim Seitenwechsel im selben Tab erhalten. Das Fenster zeigt den Titel der aktuellen Seite und bietet eine editierbare Einstiegsfrage an. **Neuer Chat** leert das Gespräch im Arbeitsspeicher und beginnt ein neues. Schließen blendet das Fenster nur aus.
+
+Im `sessionStorage` liegen nur die zufällige Gesprächs-ID und der Öffnungszustand. Der Server prüft zusätzlich ein HttpOnly-Cookie. Das Laden der abgeschlossenen Antworten und Quellen ruft kein Modell auf und verbraucht kein Fragenkontingent. Jede neue Frage bezieht sich auf die aktuelle Seite.
+
+Die Standardkonfiguration hält 48 Einträge im Modellkontext und zeigt bis zu 24 Frage-Antwort-Paare. Werkzeugaufrufe zählen zum Kontext. Ältere sichtbare Antworten können dem Modell deshalb schon fehlen. Nach einer Stunde Inaktivität läuft das Gespräch ab. Blockierter Browserspeicher kann die Wiederaufnahme verhindern. Ohne `resume` öffnet sich auf jeder Seite ein leeres Fenster.
 
 ## Standardmäßige Kostenbegrenzung
 
@@ -122,7 +133,7 @@ assistantPlugin({
 });
 ```
 
-Die gemeinsamen Limiter müssen getrennte Session- und globale Zähler verwenden. `createSessionStore` ist außerdem erforderlich, wenn der Chatverlauf einer Session zwischen Replicas folgen muss. Ohne diesen Store werden nur die Rate-Limit-Zähler geteilt.
+Die gemeinsamen Limiter müssen getrennte Session- und globale Zähler verwenden. Ein geteilter `createSessionStore` stellt den Modellkontext bereit. Mit `resume` lautet der Schlüssel `<cookie-id>:<conversation-id>`. Der sichtbare Verlauf liegt im Prozessspeicher. Leite zurückkehrende Leser deshalb zur selben Instanz. **Neuer Chat** wechselt den Schlüssel. Für dauerhafte Speicher brauchst du eine eigene Löschfrist.
 
 ## Kontext steuern
 

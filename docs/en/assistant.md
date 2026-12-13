@@ -5,7 +5,7 @@ section: Built-in plugins
 order: 28
 description: Add a bounded documentation chat powered by Nessi, with in-memory Sync rate limits by default and optional shared infrastructure.
 tags: [plugins, ai, nessi, rate-limit]
-updated: 2026-07-29
+updated: 2026-12-13
 ---
 
 # Documentation assistant
@@ -29,6 +29,7 @@ export default defineFibel({
     assistantPlugin({
       provider: providerFromEnv(),
       launcherLabel: "Ask Product",
+      resume: true,
       systemPrompt: "Help readers configure Product. Prefer short, practical answers.",
     }),
   ],
@@ -61,7 +62,19 @@ The provider keys are:
 
 `FIBEL_AI_MODEL` is always required. Missing or unsupported configuration fails during startup instead of leaving a broken chat panel online.
 
-For provider-specific settings not covered by the environment helper, construct any Nessi `Provider` and pass it to `assistantPlugin`.
+Fibel 0.8 uses Nessi 1.3 and the OpenAI-compatible chat completions endpoint for all six providers. Check that the selected model accepts streaming and tools. For Anthropic and Ollama, the helper appends `/v1` to an unversioned base URL. For Gemini, use the `/v1beta/openai` endpoint. The helper also translates a trailing `/models` to `/openai`. Other providers expect the API base URL up to, but excluding, `/chat/completions`.
+
+OpenRouter requests use reasoning effort `none`. Other models use their own defaults, which may affect latency and cost. To control this explicitly, pass a provider configured for your model.
+
+Custom providers must implement the Nessi 1.3 `Provider` streaming interface. Pass the provider directly to `assistantPlugin`.
+
+## Keep a conversation across pages
+
+Set `resume: true` to continue a conversation when a reader follows a link in the same tab. The panel shows the current page title and offers a question the reader can edit before sending. **New chat** clears the current in-memory conversation and starts a fresh one. Closing the panel keeps the conversation available.
+
+Only a random conversation identifier and the panel's open state go into `sessionStorage`. Fibel also checks an HTTP-only session cookie. The browser requests completed answers and their sources from the server. Resuming a chat does not call the model or use a question from the rate limit. Each new question includes the current page as context.
+
+The default store keeps up to 48 message entries and the panel shows up to 24 completed exchanges. Tool calls also count toward the model context limit, so earlier exchanges may remain visible after the model has forgotten them. The server expires inactive sessions after one hour by default. Storage restrictions may prevent a browser from resuming a chat. With `resume` omitted, the panel starts empty on each page as before.
 
 ## Default cost controls
 
@@ -122,7 +135,7 @@ assistantPlugin({
 });
 ```
 
-Configure separate session and global counters in your shared limiters. Also provide `createSessionStore` when chat history must follow a user between replicas. Without it, only the rate counters are shared.
+Configure separate session and global counters in your shared limiters. Provide `createSessionStore` to share model context across replicas. With resumption enabled, each store key has the form `<cookie-id>:<conversation-id>`. The visible transcript lives in process memory, so route returning readers to the same replica. **New chat** rotates the key. If you supply a persistent store, implement retention there too.
 
 ## Control context
 

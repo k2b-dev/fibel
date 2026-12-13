@@ -19,6 +19,38 @@ document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
   button.addEventListener("click", () => setTheme(root.classList.contains("dark") ? "light" : "dark"));
 });
 
+const outline = document.querySelector(".fibel-outline");
+if (outline) {
+  const links = [...document.querySelectorAll(".fibel-outline a")];
+  const headings = links.map(link => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+  let current = -1;
+  let queued = false;
+  const updateOutline = () => {
+    queued = false;
+    const edge = (parseFloat(getComputedStyle(root).scrollPaddingTop) || 0) + 10;
+    const bottom = window.scrollY + innerHeight >= root.scrollHeight - 2;
+    const index = bottom ? links.length - 1 : Math.max(0, headings.findLastIndex(h => h && h.getBoundingClientRect().top <= edge));
+    if (index === current) return;
+    links[current]?.removeAttribute("aria-current");
+    current = index;
+    const link = links[current];
+    link.setAttribute("aria-current", "location");
+    const box = link.getBoundingClientRect(), panel = outline.getBoundingClientRect();
+    if (box.top < panel.top || box.bottom > panel.bottom) outline.scrollTop += box.top - panel.top - panel.height / 2;
+  };
+  const schedule = () => {
+    if (!queued) requestAnimationFrame(updateOutline);
+    queued = true;
+  };
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule);
+  window.addEventListener("pageshow", schedule);
+  document.querySelector(".fibel-jump")?.addEventListener("click", event => {
+    if (event.target.closest("a")) event.currentTarget.open = false;
+  });
+  schedule();
+}
+
 const sidebar = document.querySelector("[data-sidebar]");
 const sidebarBackdrop = document.querySelector("[data-sidebar-backdrop]");
 const navToggles = document.querySelectorAll("[data-nav-toggle]");

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { GenerateRequest, GenerateResult, Provider, StreamEvent } from "@k2b/nessi/ai";
+import type { GenerateRequest, Provider, StreamEvent } from "@k2b/nessi/ai";
 import { createMemoryRateLimiter } from "../src/plugins/rate-limit";
 import config from "./fixture-config";
 import { createFibelApp, defaultPlugins } from "../src";
@@ -93,9 +93,6 @@ function docsProvider(
       };
       yield { type: "usage", usage: { input: 20, output: 5, total: 25 }, finishReason: "stop" };
     },
-    async complete(): Promise<GenerateResult> {
-      throw new Error("complete() is not used by these tests");
-    },
   };
 }
 
@@ -127,14 +124,122 @@ function directProvider(requests: GenerateRequest[]): Provider {
         finishReason: "stop",
       };
     },
-    async complete(): Promise<GenerateResult> {
-      throw new Error("complete() is not used by these tests");
-    },
   };
 }
 
 describe("assistant plugin", () => {
-  test("creates native Nessi providers from explicit environment values", () => {
+  test("restores only visible answers for this cookie and conversation, then forgets them", async () => {
+    const requests: GenerateRequest[] = [];
+    const app = await createFibelApp({
+      ...config,
+      plugins: [...defaultPlugins(), assistantPlugin({ provider: docsProvider(requests), resume: true })],
+    });
+    const conversation = crypto.randomUUID();
+    const post = (body: object, cookie = "", origin = "http://localhost") =>
+      app.fetch(new Request("http://localhost/_fibel/assistant", {
+        method: "POST",
+        headers: { cookie, origin, "content-type": "application/json" },
+        body: JSON.stringify({ locale: "en", page: "/en", conversation, ...body }),
+      }));
+    const first = await post({ message: "Theme?" });
+    expect(await first.text()).toContain('"type":"done"');
+    const cookie = first.headers.get("set-cookie")!.split(";")[0]!;
+    const calls = requests.length;
+    const history = { action: "history", page: "/en/theme" };
+    const response = await post(history, cookie);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toEqual({ history: [{
+      question: "Theme?",
+      html: renderAssistantMarkdown("Use the **theme** configuration."),
+      sources: [{ title: expect.any(String), href: "/en/theme" }],
+    }] });
+    expect(await (await post(history)).json()).toEqual({ history: [] });
+    expect(await (await post({ ...history, conversation: crypto.randomUUID() }, cookie)).json()).toEqual({ history: [] });
+    expect((await post({ ...history, conversation: "bad" }, cookie)).status).toBe(400);
+    expect((await post({ ...history, page: "/hidden" }, cookie)).status).toBe(400);
+    expect((await post({ action: "clear" }, cookie, "https://other.invalid")).status).toBe(403);
+    expect((await post({ action: "clear" }, cookie)).status).toBe(200);
+    expect(await (await post(history, cookie)).json()).toEqual({ history: [] });
+    expect(requests.length).toBe(calls);
+    await (await post({ message: "Again?" }, cookie)).text();
+    expect(JSON.stringify(requests[calls]?.messages)).not.toContain("Theme?");
+  });
+
+  test("limits requests across tabs while allowing cost-free history reads", async () => {
+    const app = await createFibelApp({
+      ...config,
+      plugins: [...defaultPlugins(), assistantPlugin({
+        provider: directProvider([]), resume: true, limits: { requestsPerMinute: 1 },
+      })],
+    });
+    const post = (cookie = "", action?: string) => app.fetch(new Request("http://localhost/_fibel/assistant", {
+      method: "POST", headers: { cookie },
+      body: JSON.stringify({ locale: "en", page: "/en", message: "Hello", conversation: crypto.randomUUID(), action }),
+    }));
+    const first = await post();
+    await first.text();
+    const cookie = first.headers.get("set-cookie")!.split(";")[0]!;
+    expect((await post(cookie, "history")).status).toBe(200);
+    expect((await post(cookie)).status).toBe(429);
+  });
+
+  test("resumes on direct links without putting hidden metadata in the model prompt", async () => {
+    const requests: GenerateRequest[] = [];
+    const app = await createFibelApp({
+      ...config,
+      plugins: [...defaultPlugins(), assistantPlugin({ provider: directProvider(requests), resume: true })],
+    });
+    const response = await app.fetch(new Request("http://localhost/_fibel/assistant", {
+      method: "POST",
+      body: JSON.stringify({ message: "Help", locale: "en", page: "/en/hidden-example", conversation: crypto.randomUUID() }),
+    }));
+    expect(await response.text()).toContain('"type":"done"');
+    expect(requests[0]?.systemPrompt).not.toContain("A hidden page");
+    expect(requests[0]?.systemPrompt).not.toContain("/en/hidden-example");
+  });
+
+  test("sends the provider-specific chat path, token budget and streaming settings", async () => {
+    let path = "";
+    let body: Record<string, unknown> = {};
+    const server = Bun.serve({
+      hostname: "127.0.0.1",
+      port: 0,
+      async fetch(request) {
+        path = new URL(request.url).pathname;
+        body = await request.json();
+        return new Response("data: [DONE]\n\n", { headers: { "content-type": "text/event-stream" } });
+      },
+    });
+    try {
+      for (const [providerName, base, expected] of [
+        ["mistral", "/v1", "/v1"],
+        ["ollama", "", "/v1"],
+        ["anthropic", "/v1/", "/v1"],
+        ["openai", "/v1", "/v1"],
+        ["gemini", "/v1beta/models", "/v1beta/openai"],
+        ["gemini", "/v1beta/openai", "/v1beta/openai"],
+        ["openrouter", "/api/v1", "/api/v1"],
+      ] as const) {
+        const provider = providerFromEnv({
+          FIBEL_AI_PROVIDER: providerName,
+          FIBEL_AI_MODEL: "test",
+          FIBEL_AI_BASE_URL: server.url.origin + base,
+          [providerName.toUpperCase() + "_API_KEY"]: "test",
+        });
+        for await (const _event of provider.stream({ messages: [], maxOutputTokens: 321 })) {
+          // Consume the stream to exercise the actual HTTP adapter.
+        }
+        expect(path).toBe(expected + "/chat/completions");
+        expect(body[providerName === "openai" ? "max_completion_tokens" : "max_tokens"]).toBe(321);
+        expect(Boolean(body.stream_options)).toBe(providerName !== "mistral");
+        if (providerName === "openrouter") expect(body.reasoning).toEqual({ effort: "none" });
+      }
+    } finally {
+      server.stop(true);
+    }
+  });
+
+  test("creates Nessi providers from explicit environment values", () => {
     const provider = providerFromEnv({
       FIBEL_AI_PROVIDER: "openai",
       FIBEL_AI_MODEL: "gpt-test",

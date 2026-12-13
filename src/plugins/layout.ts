@@ -17,6 +17,10 @@ import { readingTime } from "../reading-time";
 
 export type LayoutOptions = {
   header?: boolean;
+  /** Compact sidebar, article measure and section navigation for longer guides. */
+  reader?: boolean;
+  /** Use mobile when the header already links to every collection. */
+  collectionNavigation?: "always" | "mobile";
 };
 
 export function layoutPlugin(options: LayoutOptions = {}): FibelPlugin {
@@ -157,17 +161,22 @@ function renderShell(
     page.locale.code,
     page.collection?.id ?? "",
   ].join(":");
-  return `<div class="fibel-app min-h-screen">
+  const reader = options.reader === true;
+  const outline = reader && page.kind === "markdown" && page.layout !== "full"
+    ? renderOutline(page, body)
+    : "";
+  return `<div class="fibel-app min-h-screen${reader ? " fibel-reader" : ""}">
     ${headerVisible ? renderConfiguredHeader(page, context, theme) : ""}
 
-    <div class="mx-auto grid max-w-[120rem] grid-cols-1 lg:grid-cols-[19rem_minmax(0,1fr)]">
+    <div class="mx-auto grid max-w-[120rem] grid-cols-1 lg:grid-cols-[19rem_minmax(0,1fr)]${reader ? " fibel-reader-grid" : ""}">
       <div class="fixed inset-x-0 bottom-0 ${backdropTop} z-40 hidden bg-zinc-950/20 backdrop-blur-[1px] lg:hidden" data-sidebar-backdrop></div>
       <aside class="fibel-sidebar fixed bottom-0 left-0 ${sidebarPosition} z-50 w-80 -translate-x-full overflow-y-auto border-r border-zinc-200 bg-white p-5 pt-6 transition-transform dark:border-white/10 dark:bg-zinc-950 lg:sticky lg:z-20 lg:w-auto lg:translate-x-0 lg:pt-9" data-sidebar data-sidebar-scroll-key="${escapeHtml(sidebarScrollKey)}">
-        ${renderCollectionNav(page, context)}
-        ${renderNav(nav, page)}
+        ${renderCollectionNav(page, context, headerVisible && options.collectionNavigation === "mobile")}
+        ${renderNav(nav, page, reader)}
       </aside>
       ${renderSidebarScrollRestore()}
-      ${renderMain(page, context, body)}
+      ${renderMain(page, context, body, outline)}
+      ${outline ? `<aside class="fibel-outline">${outline}</aside>` : ""}
     </div>
     ${renderFooter(page, context, theme, themeToggle)}
     ${searchEnabled ? renderSearchDialog(searchUrl, header.searchPlaceholder ?? "Search documentation...", page, context) : ""}
@@ -185,7 +194,27 @@ try {
 </script>`;
 }
 
-function renderMain(page: FibelPage, context: FibelContext, body: string) {
+// Read actual anchors so fenced code, custom renderers and hidden headings cannot create dead links.
+function renderOutline(page: FibelPage, body: string) {
+  const anchors = new Map<string, string>();
+  new HTMLRewriter().on("h2.heading-anchor[id]", {
+    element(heading) {
+      const id = heading.getAttribute("id");
+      if (id && !anchors.has(id)) anchors.set(id, "");
+    },
+  }).transform(body);
+  for (const heading of page.headings) {
+    if (heading.depth === 2 && anchors.get(heading.id) === "") anchors.set(heading.id, heading.text);
+  }
+  const links = [...anchors].filter(([, title]) => title);
+  if (links.length < 3) return "";
+  const label = page.locale.code.startsWith("de") ? "Auf dieser Seite" : "On this page";
+  return `<nav aria-label="${label}"><strong>${label}</strong>${links.map(([id, title]) =>
+    `<a href="#${escapeHtml(encodeURIComponent(id))}">${escapeHtml(title.replace(/\x60/g, ""))}</a>`
+  ).join("")}</nav>`;
+}
+
+function renderMain(page: FibelPage, context: FibelContext, body: string, outline: string) {
   if (page.layout === "full") {
     return `<main class="min-w-0 px-5 py-8 sm:px-8 lg:px-12 lg:py-10">
         <div class="mx-auto w-full max-w-[100rem]">${body}</div>
@@ -199,6 +228,7 @@ function renderMain(page: FibelPage, context: FibelContext, body: string) {
             <p class="mt-5 max-w-3xl text-[1.15rem] leading-8 text-zinc-600 dark:text-zinc-300">${escapeHtml(page.meta.description)}</p>
             ${renderPageActions(page)}
           </div>
+          ${outline ? `<details class="fibel-jump"><summary>${page.locale.code.startsWith("de") ? "Auf dieser Seite" : "On this page"}</summary>${outline}</details>` : ""}
           <div class="fibel-prose">${body}</div>
           ${renderPager(page, context.pages.filter((candidate) => candidate.locale.code === page.locale.code && candidate.collection?.id === page.collection?.id && !candidate.meta.hidden))}
         </article>
@@ -282,11 +312,11 @@ function pathMatchesPrefix(pathname: string, prefix: string) {
   return path === normalizedPrefix || path.startsWith(`${normalizedPrefix}/`);
 }
 
-function renderNav(nav: NavSection[], page: FibelPage) {
+function renderNav(nav: NavSection[], page: FibelPage, reader: boolean) {
   return `<nav class="space-y-5 text-sm">
     ${nav
       .map(
-        (section) => `<details class="group" open>
+        (section) => `<details class="group"${!reader || section.pages.some((entry) => entry.id === page.id) ? " open" : ""}>
           <summary class="flex cursor-pointer list-none items-center justify-between rounded-md px-1 py-1.5 text-[1.05rem] font-bold text-zinc-800 hover:text-zinc-950 dark:text-zinc-200 dark:hover:text-white">
             ${escapeHtml(section.label)}
             <span class="grid h-6 w-6 place-items-center text-zinc-400 transition group-open:rotate-90">${sectionChevronIcon()}</span>
@@ -295,7 +325,7 @@ function renderNav(nav: NavSection[], page: FibelPage) {
             ${section.pages
               .map((item) => {
                 const active = item.id === page.id;
-                return `<a class="fibel-sidebar-link ${active ? "is-active font-semibold text-zinc-950 dark:text-white" : "border-transparent text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"} block border-l-2 py-1.5 pl-4 text-[0.98rem] leading-6" href="${item.href}">${escapeHtml(item.meta.navTitle)}</a>`;
+                return `<a class="fibel-sidebar-link ${active ? "is-active font-semibold text-zinc-950 dark:text-white" : "border-transparent text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"} block border-l-2 py-1.5 pl-4 text-[0.98rem] leading-6" href="${item.href}"${active ? ' aria-current="page"' : ""}>${escapeHtml(item.meta.navTitle)}</a>`;
               })
               .join("")}
           </div>
@@ -305,9 +335,9 @@ function renderNav(nav: NavSection[], page: FibelPage) {
   </nav>`;
 }
 
-function renderCollectionNav(page: FibelPage, context: FibelContext) {
+function renderCollectionNav(page: FibelPage, context: FibelContext, mobileOnly: boolean) {
   if (context.config.collections.length < 2) return "";
-  return `<nav class="mb-6 space-y-1 border-b border-zinc-200 pb-5 dark:border-white/10" aria-label="Documentation collections">
+  return `<nav class="${mobileOnly ? "lg:hidden " : ""}mb-6 space-y-1 border-b border-zinc-200 pb-5 dark:border-white/10" aria-label="Documentation collections">
     ${context.config.collections
       .map((collection) => {
         const active = collection.id === page.collection?.id;

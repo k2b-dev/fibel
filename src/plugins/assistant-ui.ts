@@ -39,7 +39,7 @@ export const assistantStyles = String.raw`
   bottom: 4.75rem;
   z-index: 65;
   display: grid;
-  grid-template-rows: minmax(12rem, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   width: min(26rem, calc(100vw - 2rem));
   height: min(39rem, calc(100vh - 7rem));
   overflow: hidden;
@@ -56,12 +56,31 @@ export const assistantStyles = String.raw`
   height: auto;
 }
 .fibel-assistant__controls {
-  position: absolute;
-  top: .65rem;
-  right: .65rem;
-  z-index: 2;
   display: flex;
+  align-items: center;
   gap: .2rem;
+  padding: .8rem .65rem .8rem 1rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 9%, transparent);
+}
+.fibel-assistant__context { min-width: 0; flex: 1; font-size: .9rem; }
+.fibel-assistant__context > * { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fibel-assistant__context span { font-size: .78rem; opacity: .7; }
+.fibel-assistant__reset, .fibel-assistant__welcome button {
+  color: var(--fibel-accent-foreground-strong);
+  background: var(--fibel-accent-surface);
+  border-radius: .6rem;
+  font: inherit;
+  font-size: .78rem;
+  padding: .45rem .65rem;
+  cursor: pointer;
+}
+.fibel-assistant__reset:disabled { opacity: .6; cursor: default; }
+.fibel-assistant__welcome button { margin-top: .9rem; }
+.fibel-assistant__reset:hover, .fibel-assistant__welcome button:hover { text-decoration: underline; }
+.fibel-assistant__message[data-role="assistant"] .fibel-assistant__bubble {
+  background: transparent;
+  max-width: 100%;
+  padding: .3rem .15rem;
 }
 .fibel-assistant__control {
   display: grid;
@@ -84,14 +103,14 @@ export const assistantStyles = String.raw`
   min-height: 0;
   flex-direction: column;
   overflow-y: auto;
-  padding: 3.25rem 1rem 1rem;
+  padding: 1rem;
   scroll-behavior: smooth;
 }
 .fibel-assistant__welcome {
-  max-width: 17rem;
+  max-width: 21rem;
   margin: auto;
-  padding: 2rem 1rem;
-  color: #a1a1aa;
+  padding: 1rem;
+  color: #52525b;
   text-align: center;
   font-size: .8rem;
   line-height: 1.55;
@@ -357,6 +376,25 @@ if (root) {
   const status = root.querySelector("[data-fibel-assistant-status]");
   const welcome = root.querySelector("[data-fibel-assistant-welcome]");
   const footer = document.querySelector("[data-fibel-footer]");
+  const reset = root.querySelector("[data-fibel-assistant-reset]");
+  const key = "fibel:" + root.dataset.endpoint;
+  let conversation;
+  let restored = false;
+  let reopen = false;
+  if (reset && crypto.randomUUID) {
+    try {
+      conversation = sessionStorage.getItem(key);
+      if (!/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(conversation)) {
+        conversation = crypto.randomUUID();
+        sessionStorage.setItem(key, conversation);
+        restored = true;
+      }
+      reopen = sessionStorage.getItem(key + ":open") === "1";
+    } catch {
+      conversation = crypto.randomUUID();
+      restored = true;
+    }
+  } else if (reset) reset.hidden = true;
   let activeController;
   let lockedScrollY;
   let launcherOffsetFrame;
@@ -414,12 +452,18 @@ if (root) {
     document.documentElement.classList.add("fibel-assistant-scroll-locked");
   };
 
-  const setOpen = (open) => {
+  const setOpen = (open, focus = true) => {
+    if (conversation) {
+      try { sessionStorage.setItem(key + ":open", open ? "1" : "0"); } catch {}
+    }
     root.hidden = !open;
     launcher?.setAttribute("aria-expanded", String(open));
     syncScrollLock();
-    if (open) focusInput();
-    else {
+    if (open) {
+      if (conversation && !restored) void historyAction("history");
+      if (focus) focusInput();
+      messages.scrollTop = messages.scrollHeight;
+    } else {
       activeController?.abort();
       launcher?.focus();
     }
@@ -478,6 +522,7 @@ if (root) {
       list.append(link);
     }
     messages.append(list);
+    messages.scrollTop = messages.scrollHeight;
   };
 
   const readLines = async (response, onEvent) => {
@@ -498,9 +543,87 @@ if (root) {
     if (buffer.trim()) onEvent(JSON.parse(buffer));
   };
 
+  const request = (payload) => fetch(root.dataset.endpoint, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...payload, conversation, locale: root.dataset.locale, page: root.dataset.page }),
+    signal: activeController.signal,
+  });
+
+  const historyAction = async (action) => {
+    if (!conversation || activeController) return;
+    activeController = new AbortController();
+    reset.disabled = send.disabled = true;
+    status.hidden = true;
+    try {
+      const response = await request({ action });
+      if (!response.ok) throw new Error();
+      const { history } = await response.json();
+      messages.replaceChildren(welcome);
+      welcome.hidden = history.length > 0;
+      for (const turn of history) {
+        addMessage("user", turn.question, false);
+        const answer = addMessage("assistant", "", false);
+        answer.bubble.innerHTML = turn.html;
+        answer.bubble.dataset.rendered = "true";
+        addSources(turn.sources);
+      }
+      if (action === "clear") {
+        conversation = crypto.randomUUID();
+        try { sessionStorage.setItem(key, conversation); } catch {}
+        input.value = "";
+        input.style.height = "";
+        focusInput();
+      }
+      restored = true;
+      messages.scrollTop = messages.scrollHeight;
+    } catch (error) {
+      if (error?.name !== "AbortError") {
+        status.textContent = labels.error;
+        status.hidden = false;
+      }
+    } finally {
+      activeController = undefined;
+      reset.disabled = false;
+      send.disabled = !input.value.trim();
+    }
+  };
+
+  reset?.addEventListener("click", () => void historyAction("clear"));
+  root.querySelector("[data-fibel-assistant-suggest]")?.addEventListener("click", (event) => {
+    if (!input.value.trim()) input.value = event.currentTarget.textContent;
+    input.dispatchEvent(new Event("input"));
+    focusInput();
+  });
+  if (reopen) setOpen(true, false);
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    if (footer) footerResizeObserver?.observe(footer);
+    launcherOffsetFrame = undefined;
+    syncLauncherOffset();
+    if (conversation) {
+      try {
+        conversation = sessionStorage.getItem(key) || conversation;
+        reopen = sessionStorage.getItem(key + ":open") === "1";
+      } catch { reopen = !root.hidden; }
+      restored = false;
+      messages.replaceChildren(welcome);
+      welcome.hidden = false;
+      setOpen(reopen, false);
+    }
+    syncScrollLock();
+  });
+
   const submit = async () => {
     const message = input.value.trim();
     if (!message || activeController) return;
+    if (conversation && !restored) {
+      await historyAction("history");
+      if (!restored) return;
+    }
+    if (reset) reset.disabled = true;
+    let done = false;
     input.value = "";
     input.style.height = "";
     welcome.hidden = true;
@@ -513,17 +636,7 @@ if (root) {
     activeController = new AbortController();
 
     try {
-      const response = await fetch(root.dataset.endpoint, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message,
-          locale: root.dataset.locale,
-          page: root.dataset.page,
-        }),
-        signal: activeController.signal,
-      });
+      const response = await request({ message });
 
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
@@ -543,14 +656,17 @@ if (root) {
           messages.scrollTop = messages.scrollHeight;
         } else if (event.type === "sources") {
           addSources(event.sources);
+        } else if (event.type === "done") {
+          done = true;
         } else if (event.type === "error") {
           throw new Error(event.message || labels.error);
         }
       });
-      if (!assistant.bubble.textContent.trim()) assistant.bubble.textContent = labels.error;
+      if (!done || !assistant.bubble.textContent.trim()) throw new Error(labels.error);
       status.textContent = labels.ready;
       status.hidden = true;
     } catch (error) {
+      if (!input.value) input.value = message;
       if (error?.name === "AbortError") {
         assistant.row.remove();
         status.hidden = true;
@@ -560,6 +676,7 @@ if (root) {
       status.textContent = labels.error;
       status.hidden = true;
     } finally {
+      if (reset) reset.disabled = false;
       assistant.row.removeAttribute("data-pending");
       activeController = undefined;
       send.disabled = !input.value.trim();

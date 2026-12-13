@@ -1,4 +1,4 @@
-import { anthropic, gemini, mistral, ollama, openai, openrouter, type Provider } from "@k2b/nessi/ai";
+import { openAICompatible, type Provider } from "@k2b/nessi/ai";
 
 export type AssistantProviderName = "anthropic" | "gemini" | "mistral" | "ollama" | "openai" | "openrouter";
 export type AssistantProviderEnv = Record<string, string | undefined>;
@@ -9,21 +9,56 @@ export function providerFromEnv(env: AssistantProviderEnv = process.env): Provid
   const name = (env.FIBEL_AI_PROVIDER?.trim().toLowerCase() || "openrouter") as AssistantProviderName;
   const model = required(env, "FIBEL_AI_MODEL");
   const baseURL = env.FIBEL_AI_BASE_URL?.trim() || undefined;
-  const common = { baseURL, timeouts: providerTimeouts };
+  const common = { name, model, timeouts: providerTimeouts };
+  const root = baseURL?.replace(/\/+$/, "");
+
+  const endpoint = (base: string, suffix: string) => base.endsWith(suffix) ? base : base + suffix;
 
   switch (name) {
     case "anthropic":
-      return anthropic(model, { ...common, apiKey: required(env, "ANTHROPIC_API_KEY") });
+      return openAICompatible({
+        ...common,
+        baseURL: endpoint(root ?? "https://api.anthropic.com", "/v1"),
+        apiKey: required(env, "ANTHROPIC_API_KEY"),
+        compat: { maxTokensField: "max_tokens", thinkingFormat: "none" },
+      });
     case "gemini":
-      return gemini(model, { ...common, apiKey: requiredAny(env, ["GEMINI_API_KEY", "GOOGLE_API_KEY"]) });
+      return openAICompatible({
+        ...common,
+        baseURL: endpoint(root?.replace(/\/models$/, "") ?? "https://generativelanguage.googleapis.com/v1beta", "/openai"),
+        apiKey: requiredAny(env, ["GEMINI_API_KEY", "GOOGLE_API_KEY"]),
+        compat: { toolCallSignatures: "google", maxTokensField: "max_tokens" },
+      });
     case "mistral":
-      return mistral(model, { ...common, apiKey: required(env, "MISTRAL_API_KEY") });
+      return openAICompatible({
+        ...common,
+        baseURL: root ?? "https://api.mistral.ai/v1",
+        apiKey: required(env, "MISTRAL_API_KEY"),
+        compat: {
+          toolCallIdPolicy: "strict9",
+          requiresToolResultName: true,
+          thinkingFormat: "content_chunks",
+          supportsUsageInStreaming: false,
+          maxTokensField: "max_tokens",
+        },
+      });
     case "ollama":
-      return ollama(model, common);
+      return openAICompatible({ ...common, baseURL: endpoint(root ?? "http://localhost:11434", "/v1"), compat: { maxTokensField: "max_tokens" } });
     case "openai":
-      return openai(model, { ...common, apiKey: required(env, "OPENAI_API_KEY") });
+      return openAICompatible({
+        ...common,
+        baseURL: root ?? "https://api.openai.com/v1",
+        apiKey: required(env, "OPENAI_API_KEY"),
+        compat: { maxTokensField: "max_completion_tokens", thinkingFormat: "none" },
+      });
     case "openrouter":
-      return openrouter(model, { ...common, apiKey: required(env, "OPENROUTER_API_KEY") });
+      return openAICompatible({
+        ...common,
+        baseURL: root ?? "https://openrouter.ai/api/v1",
+        apiKey: required(env, "OPENROUTER_API_KEY"),
+        compat: { reasoningFormat: "openrouter", thinkingFormat: "reasoning_details", maxTokensField: "max_tokens" },
+        reasoningEffort: "none",
+      });
     default:
       throw new Error(
         `Unsupported FIBEL_AI_PROVIDER "${name}". Use anthropic, gemini, mistral, ollama, openai, or openrouter.`,
