@@ -184,7 +184,10 @@ export default defineFibel({
 - `mcpPlugin()` exposes visible Markdown through read-only documentation tools.
 - `assistantPlugin()` answers from visible documentation and has bounded
   in-memory limits by default. Keep provider credentials server-side.
-  Use `resume: true` for a tab-scoped conversation across pages.
+  Use `resume: true` to keep the conversation and panel size while the reader
+  follows links in the same tab. Set `searchScope: "site"` to search all
+  visible collections by default. Otherwise, search starts in the current
+  collection. A reader can ask about other collections in either mode.
 - Use `defaultPlugins({ layout: { reader: true } })` for a compact sidebar
   and an outline on long Markdown guides. Set `collectionNavigation` to
   `"mobile"` only when the header already links to all collections.
