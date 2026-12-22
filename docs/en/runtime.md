@@ -101,7 +101,7 @@ import { createFibelApp } from "@k2b/fibel";
 const docs = await createFibelApp(config);
 const app = new Hono();
 
-app.mount("/docs", docs.fetch);
+app.all("/docs/*", (c) => docs.fetch(c.req.raw));
 ```
 
 Set `routing.basePath` to the same path:
@@ -138,8 +138,8 @@ const docs = await createFibelApp(docsConfig); // basePath: "/docs"
 const ui = await createFibelApp(uiConfig);     // basePath: "/ui"
 
 export default new Hono()
-  .mount("/docs", docs.fetch)
-  .mount("/ui", ui.fetch);
+  .all("/docs/*", (c) => docs.fetch(c.req.raw))
+  .all("/ui/*", (c) => ui.fetch(c.req.raw));
 ```
 
 The instances can share the same header configuration, theme cookie, assistant provider, and process-wide rate limiters. Only one instance can own origin-level Agent Skills discovery; route `/.well-known/agent-skills/*` to that explicit owner. The [custom pages guide](/en/docs/custom-pages) shows the complete header and Solid SSR setup.

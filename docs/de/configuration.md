@@ -214,6 +214,33 @@ image: /assets/konfiguration.png
 
 Alle Felder sind optional. `title` ist der Seitentitel; fehlt er, nutzt Fibel die erste `#`-Überschrift und danach den Slug in Titelschreibweise. `navTitle` ist das Label in der Sidebar und entspricht standardmäßig dem Titel. `section` bestimmt die Sidebar-Gruppe und ist standardmäßig `Guide`. `order` sortiert Seiten innerhalb eines Locales und ist standardmäßig `100`. `description` wird für SEO, Suche und das Intro genutzt; fehlt sie, nimmt Fibel den ersten Absatz auf 180 Zeichen gekürzt und fällt danach auf die Seitenbeschreibung zurück. `hidden` entfernt eine Seite aus Navigation, Pagination, der seiteneigenen Suche, `llms.txt` und der Sitemap und markiert sie als `noindex`. Die Seite bleibt unter ihrer URL erreichbar, genau das macht sie für Seiten nützlich, die nur im Footer verlinkt sind. `tags` werden als Chips angezeigt. `date` ist das Veröffentlichungsdatum und füllt `article:published_time`; `authors` listet die Autorinnen und Autoren. `updated` zeigt ein Aktualisierungsdatum an und füllt `article:modified_time`. `image` überschreibt das Social-Preview-Bild dieser Seite.
 
+## Seitenleiste
+
+Markdown und eigene Seiten haben dieselbe Kopfzeile, Navigation und Fußzeile.
+Mit `header.logo` setzt du ein Bild neben den Titel. Du kannst eine URL oder
+eine Funktion mit dem aktuellen `basePath` angeben.
+
+Die aktuelle Adresse bestimmt, welche Unterseiten sichtbar sind. Wenn
+`/notizen` und `/notizen/hilfe` existieren, ordnet Fibel die Hilfe automatisch
+den Notizen zu. Die Startseite der Sammlung bleibt separat. Mit
+`navParent: /notizen` ordnest du eine andere Seite dort ein. Die übergeordnete
+Seite muss in derselben Sammlung und Sprache sichtbar sein. Bei tieferen
+Links bleibt die zugehörige Unterseite markiert. Die Suche und der
+Markdown-Export enthalten weiterhin alle sichtbaren Seiten.
+
+`navOverview: Übersicht` setzt die übergeordnete Seite an den Anfang ihrer
+eigenen Liste. `navIcon` enthält die CSS-Klassen eines dekorativen Symbols.
+Hat eine Gruppe nur eine Seite auf der ersten Ebene und denselben Titel wie
+diese Seite, führt ein Link direkt dorthin. Mit `layout.collapsedSections`
+in `defaultPlugins` wählst du Gruppen, die zu Beginn geschlossen bleiben.
+Die Gruppe mit der aktuellen Seite ist beim Aufruf immer offen.
+
+Mit `theme.accent` legst du die Farbe für Links, Symbole und den Fokusrahmen
+fest. Gib einen sechsstelligen Hexwert wie `"#1b5fd9"` an oder wähle für den
+Dunkelmodus einen helleren Ton mit
+`theme: { accent: { light: "#1b5fd9", dark: "#74abff" } }`.
+Eigene Seiten können dieselbe Farbe über `var(--fibel-accent)` verwenden.
+
 ## Eigene Seiten
 
 `pages` registriert von einer Anwendung gerenderte Routen neben Markdown-Dateien. Die Seitenmetadaten folgen denselben Regeln für Navigation, Suche, SEO und Sichtbarkeit. Optionales `context` liefert das Markdown für rohe Routen, Suche und Assistent. Im Collection-Modus wählt `collection` den zugehörigen Bereich; ohne Angabe gilt `defaultCollection`.

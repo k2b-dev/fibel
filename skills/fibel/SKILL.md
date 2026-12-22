@@ -132,6 +132,14 @@ description. Do not add an `index.md` to that collection because the plugin
 owns its root. Posts remain available to search, Assistant, MCP, raw Markdown,
 and `llms.txt`.
 
+Use the shared sidebar for Markdown and custom pages. Fibel groups
+`/notes/guide` under `/notes` automatically. Set `navParent` to a visible
+slug in the same collection and language when paths differ. `navOverview`
+adds a label for the parent in its list. `navIcon` takes icon classes
+from the site. Select the initial closed groups with
+`layout.collapsedSections` and let the current URL open the active branch.
+Use `header.logo` and `header.links` for branding and site navigation.
+
 ## Custom application pages
 
 Use `pages` when the visible body comes from the host application but search
@@ -156,6 +164,13 @@ do not use them in new code.
 
 Use `solidPage()` from `@k2b/fibel/solid` for Solid server components or
 `@k2b/ssr` islands. The host owns its SSR renderer and route.
+
+Use `openApiPages({ apis: [{ id, path, document }] })` from
+`@k2b/fibel/openapi` for an OpenAPI 3 reference. Spread the result into
+`pages`. Fibel renders the same shell and supports operation links, TypeScript,
+and cURL without live requests. Review the public JSON and examples before
+publishing. A custom `content` function can build Markdown links with
+`hrefFor(path)` for the current language, collection, and mount.
 
 ## Optional agent integrations
 

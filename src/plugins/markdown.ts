@@ -25,10 +25,7 @@ function renderMarkdown(markdown: string) {
           skippedFirstH1 = true;
           return "";
         }
-        if (token.depth >= 2 && token.depth <= 4) {
-          return `<h${token.depth} id="${id}" class="heading-anchor group">${text}<button class="heading-copy" type="button" data-copy-heading="${escapeHtml(id)}" aria-label="Copy link to ${escapeHtml(stripHtml(text))}"><span class="heading-copy-icon">${linkIcon()}</span></button></h${token.depth}>`;
-        }
-        return `<h${token.depth} id="${id}">${text}</h${token.depth}>`;
+        return `<h${token.depth} id="${escapeHtml(id)}" class="heading-anchor group">${text}${headingCopy(id, stripHtml(text))}</h${token.depth}>`;
       },
       code(token: Tokens.Code) {
         return renderCode(token);
@@ -90,7 +87,7 @@ function renderCode(token: Tokens.Code) {
   const label = language || "txt";
   const highlighted = highlightCode(token.text, language);
   const copyPayload = encodeCopyPayload(token.text);
-  return `<div class="code-frame" data-language="${escapeHtml(label)}"><div class="code-toolbar"><span class="code-language">${escapeHtml(label)}</span><button class="code-copy" type="button" data-copy-code="${copyPayload}" aria-label="Copy ${escapeHtml(label)} code"><span class="code-copy-icon" aria-hidden="true">${copyIcon()}</span></button></div><pre><code>${highlighted}</code></pre></div>`;
+  return `<div class="code-frame" data-language="${escapeHtml(label)}"><div class="code-toolbar"><span class="code-language">${escapeHtml(label)}</span><button class="code-copy" type="button" data-copy-code="${copyPayload}" aria-label="Copy ${escapeHtml(label)} code"><span class="code-copy-icon" aria-hidden="true">${copyIcon()}</span></button></div><pre tabindex="0"><code>${highlighted}</code></pre></div>`;
 }
 
 function renderTable(this: Renderer, token: Tokens.Table) {
@@ -105,7 +102,7 @@ function renderTable(this: Renderer, token: Tokens.Table) {
     )
     .join("");
   const body = rows ? `<tbody>${rows}</tbody>` : "";
-  return `<div class="fibel-table-scroll"><table><thead>${header}</thead>${body}</table></div>\n`;
+  return `<div class="fibel-table-scroll" tabindex="0"><table><thead>${header}</thead>${body}</table></div>\n`;
 }
 
 function safeAssistantHref(href: string) {
@@ -134,6 +131,10 @@ function encodeCopyPayload(code: string) {
 
 function copyIcon() {
   return '<svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+}
+
+export function headingCopy(id: string, title: string) {
+  return `<button class="heading-copy" type="button" data-copy-heading="${escapeHtml(id)}" aria-label="Copy link to ${escapeHtml(title)}"><span class="heading-copy-icon">${linkIcon()}</span></button>`;
 }
 
 function linkIcon() {

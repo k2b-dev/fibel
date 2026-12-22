@@ -29,6 +29,8 @@ export type FibelRoutingConfig = {
 };
 
 export type FibelThemeConfig = {
+  /** Six-digit hex color for links and icons, optionally one per mode. */
+  accent?: string | { light: string; dark: string };
   defaultMode?: ThemeMode;
   cookieName?: string;
 };
@@ -57,6 +59,8 @@ export type FibelHeaderLinkConfig = {
 
 export type FibelHeaderConfig = {
   title?: string;
+  /** Decorative mark beside the site title. */
+  logo?: FibelHeaderHref;
   homeHref?: FibelHeaderHref;
   links?: FibelHeaderLinkConfig[];
   search?: boolean;
@@ -105,7 +109,16 @@ export type FibelCustomPageRenderContext = {
 
 export type FibelCustomPageRenderResult = string | FibelPageDocument | Response;
 
-export type FibelCustomPage = {
+type SidebarFields = {
+  /** Slug in this language and collection. Defaults to the page one path segment up. */
+  navParent?: string;
+  /** CSS classes for a decorative icon, supplied by the site. */
+  navIcon?: string;
+  /** Repeat the parent page as the first child, for example "Overview". */
+  navOverview?: string;
+};
+
+export type FibelCustomPage = SidebarFields & {
   path: string;
   collection?: string;
   title: string;
@@ -120,7 +133,7 @@ export type FibelCustomPage = {
   updated?: string;
   image?: string;
   layout?: FibelPageLayout;
-  content?: FibelCustomPageContent;
+  content?: FibelCustomPageContent | ((context: { href: string; basePath: string; hrefFor: (path: string) => string }) => string);
   /** @deprecated Use content. */
   context?: FibelCustomPageContext;
   render: (
@@ -159,7 +172,7 @@ export type ResolvedFibelConfig = Required<
   routing: Required<FibelRoutingConfig>;
   locales: LocaleConfig[];
   defaultLocale: string;
-  theme: Required<FibelThemeConfig>;
+  theme: Required<Omit<FibelThemeConfig, "accent">> & { accent?: { light: string; dark: string } };
   seo: { favicon?: string; ogImage?: string; twitterSite?: string; disallow: string[] };
   header: FibelHeaderConfig;
   headerLinks: NavLink[];
@@ -168,7 +181,7 @@ export type ResolvedFibelConfig = Required<
   plugins: FibelPlugin[];
 };
 
-export type PageMeta = {
+export type PageMeta = SidebarFields & {
   title: string;
   description: string;
   navTitle: string;

@@ -196,6 +196,7 @@ export default defineFibel({
   routing: { basePath: "/ui" },
   header: {
     title: "Cloud",
+    logo: ({ basePath }) => `${basePath}/assets/logo.svg`,
     homeHref: ({ locale }) => `/${locale}`,
     links: [
       {
@@ -240,6 +241,9 @@ Supported frontmatter fields:
 
 - `title`: Page title used for the heading, metadata, and search.
 - `navTitle`: Short title used in navigation.
+- `navIcon`: CSS classes for a decorative icon next to a page name. Supply the icon stylesheet with the site.
+- `navOverview`: Label for the parent page as the first link in its own list, such as **Overview**.
+- `navParent`: Parent slug within the same language and collection. Fibel infers `/notes` for `/notes/guide` when both pages exist. Set this only when the URL and the navigation differ.
 - `section`: Sidebar section label.
 - `order`: Numeric sort order inside a locale and section.
 - `description`: SEO description and page summary.
@@ -262,7 +266,28 @@ Place files in the configured assets directory. Fibel serves them below the conf
 
 If the app is mounted under `basePath`, link to assets through that public route.
 
+## OpenAPI pages
+
+`openApiPages()` from `@k2b/fibel/openapi` turns local OpenAPI 3 documents into custom pages. Readers filter operations, open direct links, copy TypeScript or cURL, and download the complete document. The page never runs API requests. The [custom pages guide](https://fibel.dev/en/docs/custom-pages) covers the optional directory and local downloads.
+
+```ts
+import { defineFibel } from "@k2b/fibel";
+import { openApiPages } from "@k2b/fibel/openapi";
+import books from "./books.openapi.json";
+
+export default defineFibel({
+  title: "Library",
+  routing: { basePath: "/docs" },
+  pages: openApiPages({
+    apis: [{ id: "books", path: "/books/api", navTitle: "API", document: books }],
+    exampleOrigin: "https://api.example",
+  }),
+});
+```
+
 ## Custom application pages
+
+Fibel renders the header, sidebar, and footer for both Markdown and custom pages. An optional `content` function receives `{ href, hrefFor, basePath }` and returns the Markdown source with links for the current locale and collection.
 
 `pages` adds server-rendered application output to the normal Fibel shell. Optional Markdown content remains the source for search, raw `.md` routes, `llms.txt`, and the documentation assistant.
 
@@ -422,7 +447,19 @@ export default {
 };
 ```
 
-For a larger app, mount `fibel.fetch` below the same public route configured as `routing.basePath`.
+A Hono host can keep its own homepage. With `routing.basePath: "/docs"`, pass the original URL to Fibel so links, styles, downloads, and search share the prefix.
+
+```ts
+import { Hono } from "hono";
+import { createFibelApp } from "@k2b/fibel";
+import config from "./fibel.config";
+
+const fibel = await createFibelApp(config);
+const app = new Hono();
+app.get("/", (c) => c.text("Welcome"));
+app.all("/docs/*", (c) => fibel.fetch(c.req.raw));
+export default app;
+```
 
 Several Fibel apps can be mounted in one process. Each instance then has its own navigation, search index, assistant context, MCP endpoint, and path-scoped discovery routes while sharing the same header config, theme cookie, provider, rate limiters, and deployment. Origin-level Agent Skills discovery has one explicit owner per domain.
 

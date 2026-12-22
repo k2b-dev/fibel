@@ -56,6 +56,31 @@ Damit bleiben die durchsuchbare Erklärung und die sichtbare Komponentendokument
 
 Die bisherigen `context`-Eigenschaften der Definition und des Render-Callbacks bleiben als deprecated Aliase für die Migration erhalten. Fibel warnt bei ihrer Verwendung. Enthält eine Definition sowohl `content` als auch `context`, hat `content` Vorrang.
 
+## Eine OpenAPI-Referenz veröffentlichen
+
+`openApiPages()` erzeugt aus lokalen OpenAPI-3-Dokumenten eigene Seiten. Sie verwenden Kopfzeile, Seitenleiste und Fußzeile der Markdown-Anleitungen. In `pages` kannst du sie mit eigenen Komponenten kombinieren.
+
+```ts
+import { defineFibel } from "@k2b/fibel";
+import { openApiPages } from "@k2b/fibel/openapi";
+import books from "./books.openapi.json";
+
+export default defineFibel({
+  title: "Library",
+  routing: { basePath: "/docs" },
+  pages: openApiPages({
+    apis: [{ id: "books", path: "/books/api", navTitle: "API", document: books }],
+    exampleOrigin: "https://api.example",
+  }),
+});
+```
+
+Gibt es eine Anleitung unter `/books`, erscheint **API** als Unterpunkt, solange die Anleitung oder die Referenz geöffnet ist. Der Link `/docs/de/books/api?op=GET+%2Fbooks` wählt `GET /books` aus. Leser können nach Methode oder Text filtern und zwischen **Reference**, **TypeScript** und **cURL** wechseln. Der Browser lädt nur die Dokumentation der eigenen Website. Er fragt keine Zugangsdaten ab und sendet keine Anfrage an die beschriebene API.
+
+Jede API braucht eine eindeutige `id` und einen eigenen `path`. Mit `index: { path: "/api" }` ergänzt du ein durchsuchbares Verzeichnis. Mit `collection` ordnest du die Seiten einer Sammlung zu. Der JSON-Download liefert das vollständige Dokument. Über `download` kannst du eine lokale Datei wie `/assets/books.json` verlinken. Veröffentliche nur Spezifikationen und Beispiele, die alle Leser sehen dürfen. Fibel folgt lokalen JSON-Pointern und lädt keine externen Referenzen nach.
+
+Die Beispiele verwenden `exampleOrigin` als Serveradresse und `API_TOKEN` für die Bearer-Anmeldung. Mit `tokenVariable` änderst du den Variablennamen. Für eigene generierte Seiten liefert `content: ({ href, hrefFor, basePath }) => ...` die Markdown-Quelle je Sprache. Mit `hrefFor("/books")` verlinkst du innerhalb derselben Sammlung.
+
 ## Das Body-Layout wählen
 
 `layout: "article"` ist der Standard. Dieses Layout ergänzt den eigenen Body um Seitentitel, Beschreibung, Chips, Markdown-Typografie und Vor-/Zurück-Navigation.
@@ -201,8 +226,8 @@ const ui = await createFibelApp(
 );
 
 export default new Hono()
-  .mount("/docs", docs.fetch)
-  .mount("/ui", ui.fetch);
+  .all("/docs/*", (c) => docs.fetch(c.req.raw))
+  .all("/ui/*", (c) => ui.fetch(c.req.raw));
 ```
 
 Jede Instanz besitzt ihre Sidebar, ihren Suchindex, ihren Assistenten-Kontext, ihre Discovery-Dateien und ihre pfadgebundene Chat-Session. Provider und Rate-Limiter können zwischen den Assistant-Plugins geteilt werden, damit ein gemeinsames Prozessbudget gilt.

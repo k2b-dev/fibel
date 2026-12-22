@@ -101,7 +101,7 @@ import { createFibelApp } from "@k2b/fibel";
 const docs = await createFibelApp(config);
 const app = new Hono();
 
-app.mount("/docs", docs.fetch);
+app.all("/docs/*", (c) => docs.fetch(c.req.raw));
 ```
 
 `routing.basePath` verweist auf denselben Pfad:
@@ -138,8 +138,8 @@ const docs = await createFibelApp(docsConfig); // basePath: "/docs"
 const ui = await createFibelApp(uiConfig);     // basePath: "/ui"
 
 export default new Hono()
-  .mount("/docs", docs.fetch)
-  .mount("/ui", ui.fetch);
+  .all("/docs/*", (c) => docs.fetch(c.req.raw))
+  .all("/ui/*", (c) => ui.fetch(c.req.raw));
 ```
 
 Die Instanzen können dieselbe Header-Konfiguration, denselben Theme-Cookie, Assistant-Provider und prozessweiten Rate-Limiter verwenden. Nur eine Instanz kann die origin-weite Agent-Skills-Discovery besitzen; `/.well-known/agent-skills/*` wird explizit an diese Instanz geroutet. Der [Guide für eigene Seiten](/de/docs/custom-pages) zeigt die vollständige Header- und Solid-SSR-Konfiguration.

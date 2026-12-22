@@ -9,6 +9,9 @@ describe("routing helpers", () => {
 
   test("joins url parts", () => {
     expect(joinUrl("/docs", "/_fibel", "search")).toBe("/docs/_fibel/search");
+    const separators = "/".repeat(8192);
+    expect(joinUrl("/docs///", "///api" + separators + "v1///")).toBe("/docs/api" + separators + "v1");
+    expect(normalizeBasePath(separators)).toBe("");
   });
 
   test("removes matching base path", () => {

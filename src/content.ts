@@ -4,6 +4,7 @@ import type {
   FibelCollection,
   FibelContext,
   FibelCustomPage,
+  FibelCustomPageContent,
   FibelPage,
   Heading,
   PageMeta,
@@ -34,7 +35,11 @@ export function loadPages(config: ResolvedFibelConfig): FibelPage[] {
         candidate.id === (definition.collection ?? config.defaultCollection),
     );
     for (const locale of config.locales) {
-      const body = customPageContent(definition, locale.code);
+      const hrefFor = (path: string) => pageRoute(config.routing.basePath, locale.code, path, collection);
+      const href = hrefFor(slug);
+      const body = typeof definition.content === "function"
+        ? definition.content({ href, hrefFor, basePath: config.routing.basePath })
+        : customPageContent(definition.content ?? definition.context, locale.code, definition.path);
       pages.push({
         id: collection
           ? `custom:${collection.id}:${locale.code}:${slug}`
@@ -43,7 +48,7 @@ export function loadPages(config: ResolvedFibelConfig): FibelPage[] {
         collection,
         locale,
         slug,
-        href: pageRoute(config.routing.basePath, locale.code, slug, collection),
+        href,
         sourcePath: `custom:${slug}`,
         raw: body,
         body,
@@ -53,6 +58,9 @@ export function loadPages(config: ResolvedFibelConfig): FibelPage[] {
           title: definition.title,
           description: definition.description,
           navTitle: definition.navTitle ?? definition.title,
+          navParent: definition.navParent,
+          navIcon: definition.navIcon,
+          navOverview: definition.navOverview,
           section: definition.section ?? "Guide",
           order: definition.order ?? 100,
           hidden: definition.hidden ?? false,
@@ -93,6 +101,7 @@ export function buildNav(pages: FibelPage[]) {
 
   const nav = new Map();
   for (const [locale, sections] of byLocale) {
+    resolveParents([...sections.values()].flat());
     nav.set(
       locale,
       [...sections.entries()].map(([label, sectionPages]) => ({
@@ -102,6 +111,29 @@ export function buildNav(pages: FibelPage[]) {
     );
   }
   return nav;
+}
+
+// Keep the full page list for search, source links, pagers and llms.txt. Only
+// the sidebar follows parent links, always within the same locale and collection.
+function resolveParents(pages: FibelPage[]) {
+  const bySlug = new Map(pages.map((page) => [page.slug, page]));
+  for (const page of pages) {
+    const parent = page.slug.slice(0, page.slug.lastIndexOf("/"));
+    if (parent && bySlug.has(parent)) page.meta.navParent ??= parent;
+  }
+  const resolved = new Set<FibelPage>();
+  for (const page of pages) {
+    const path = new Set<FibelPage>();
+    let node = page;
+    while (node.meta.navParent && !resolved.has(node)) {
+      if (path.has(node)) throw new Error(`Circular navParent at ${node.href}`);
+      path.add(node);
+      const parent = bySlug.get(node.meta.navParent);
+      if (!parent) throw new Error(`Unknown navParent "${node.meta.navParent}" at ${node.href}`);
+      node = parent;
+    }
+    for (const entry of path) resolved.add(entry);
+  }
 }
 
 function loadMarkdownPages(
@@ -151,6 +183,9 @@ function loadMarkdownPages(
           title,
           description,
           navTitle: stringValue(data.navTitle) ?? title,
+          navParent: stringValue(data.navParent),
+          navIcon: stringValue(data.navIcon),
+          navOverview: stringValue(data.navOverview),
           section: stringValue(data.section) ?? "Guide",
           order: numberValue(data.order) ?? 100,
           hidden: booleanValue(data.hidden) ?? false,
@@ -306,13 +341,12 @@ function customPagePath(page: FibelCustomPage) {
   return path;
 }
 
-function customPageContent(page: FibelCustomPage, locale: string) {
-  const content = page.content ?? page.context;
+function customPageContent(content: FibelCustomPageContent | undefined, locale: string, path: string) {
   if (!content) return "";
   if (typeof content === "string") return content;
   const localizedContent = content[locale] ?? content.default;
   if (typeof localizedContent !== "string") {
-    throw new Error(`Custom page "${page.path}" content requires a default Markdown string.`);
+    throw new Error(`Custom page "${path}" content requires a default Markdown string.`);
   }
   return localizedContent;
 }

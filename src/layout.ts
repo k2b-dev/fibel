@@ -15,6 +15,7 @@ export type FibelHeaderLocale = {
 
 export type RenderFibelHeaderOptions = {
   title: string;
+  logo?: string;
   homeHref: string;
   links?: FibelHeaderLink[];
   locales?: FibelHeaderLocale[];
@@ -51,7 +52,7 @@ export function renderFibelHeader(options: RenderFibelHeaderOptions) {
             : ""
         }
         <a class="fibel-brand absolute left-1/2 flex min-w-0 -translate-x-1/2 items-center text-2xl font-medium leading-[1.3] tracking-tight md:static md:translate-x-0 md:text-[2rem]" href="${escapeHtml(homeHref)}">
-          <span class="max-w-[calc(100vw-9.5rem)] truncate lowercase md:max-w-none">${escapeHtml(title)}</span><span class="ml-0.5 opacity-80">|</span>
+          ${options.logo ? `<img class="fibel-logo" width="24" height="24" src="${escapeHtml(options.logo)}" alt="">` : ""}<span class="max-w-[calc(100vw-9.5rem)] truncate md:max-w-none">${escapeHtml(title)}</span>${options.logo ? "" : '<span class="ml-0.5 opacity-80">|</span>'}
         </a>
         ${renderLinks(links)}
         <div class="ml-auto hidden items-center gap-3 md:flex">
