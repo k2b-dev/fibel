@@ -1,3 +1,4 @@
+import { renderAgentSetup } from "./agent-setup";
 import { headingCopy } from "./markdown";
 import { renderFibelHeader } from "../layout";
 import { navKey, pageRoute, sameDocument } from "../collections";
@@ -261,14 +262,20 @@ function renderConfiguredHeader(page: FibelPage, context: FibelContext, theme: T
     basePath: config.routing.basePath,
     collection: page.collection?.id,
   };
+  const prefixes = (header.links ?? []).map(({ activeWhen }) => {
+    const prefix = activeWhen && resolveHeaderHref(activeWhen, linkContext);
+    return prefix && pathMatchesPrefix(page.href, prefix) ? normalizeSlug(prefix).length : 0;
+  });
+  // A link into one part of a section wins over the link to the whole section.
+  const closest = Math.max(0, ...prefixes);
   const links = header.links
-    ? header.links.map((link) => {
+    ? header.links.map((link, index) => {
         const href = resolveHeaderHref(link.href, linkContext);
         return {
           label: link.label,
           href,
           active: link.activeWhen
-            ? pathMatchesPrefix(page.href, resolveHeaderHref(link.activeWhen, linkContext))
+            ? closest > 0 && prefixes[index] === closest
             : isLocalPath(href) && normalizeSlug(href) === normalizeSlug(page.href),
         };
       })
@@ -415,7 +422,8 @@ function renderFooter(
   themeToggle: boolean,
 ) {
   const links = context.config.footerLinks;
-  const footerItems = context.footerItems;
+  const agents = renderAgentSetup(page, context);
+  const footerItems = [...context.footerItems, agents.button].filter(Boolean);
   if (links.length === 0 && context.config.locales.length < 2 && footerItems.length === 0) return "";
   return `<footer class="border-t border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-950" data-fibel-footer>
     <div class="mx-auto flex max-w-[120rem] flex-col gap-4 px-5 py-7 text-sm text-zinc-500 dark:text-zinc-400 md:flex-row md:items-center md:justify-between lg:px-8">
@@ -424,14 +432,14 @@ function renderFooter(
         ${links.map((link) => `<a class="fibel-footer-link" href="${escapeHtml(resolveNavHref(link.value, page, context))}">${escapeHtml(link.label)}</a>`).join("")}
       </div>
       <div class="flex flex-col gap-4 sm:flex-row sm:items-center md:ml-auto">
-        ${footerItems.length > 0 ? `<div class="flex items-center gap-4">${footerItems.join("")}</div>` : ""}
+        ${footerItems.length > 0 ? `<div class="flex flex-wrap items-center gap-x-4 gap-y-2">${footerItems.join("")}</div>` : ""}
         <div class="flex items-center gap-2">
           ${themeToggle ? `<button class="fibel-icon-button md:hidden" type="button" data-theme-toggle aria-label="Toggle theme"><span data-theme-icon>${themeIcon(theme)}</span></button>` : ""}
           ${renderLocaleMenu(page, context, "footer")}
         </div>
       </div>
     </div>
-  </footer>`;
+  </footer>${agents.dialog}`;
 }
 
 function renderPageActions(page: FibelPage) {

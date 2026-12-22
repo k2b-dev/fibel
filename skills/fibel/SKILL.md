@@ -1,14 +1,14 @@
 ---
 name: fibel
-description: Build, configure, debug, or extend Fibel documentation sites using @k2b/fibel. Use for fibel.config.ts, Markdown collections, custom SSR pages, plugins, search, themes, the documentation assistant, MCP, Agent Skills discovery, or mounting Fibel in another Fetch or Hono application.
+description: Build, configure, debug, or extend Fibel documentation sites using @k2b/fibel. Use for fibel.config.ts, Markdown collections, custom SSR pages, plugins, search, themes, the documentation assistant, the HTTP API, MCP, agent skills, or mounting Fibel in another Fetch or Hono application.
 ---
 
 # Fibel
 
 Fibel is a config-first documentation runtime for Bun. It turns localized
 Markdown and optional host-rendered pages into a Web-standard Fetch app with
-navigation, search, raw Markdown routes, `llms.txt`, SEO, and optional AI
-integrations.
+navigation, search, raw Markdown routes, an HTTP API, `llms.txt`, SEO, and
+optional AI integrations.
 
 Reply in the user's language unless they request another language. Keep code,
 configuration keys, and commit messages in English.
@@ -31,10 +31,27 @@ sed -n '1,280p' src/config.ts
 sed -n '1,220p' src/plugins/index.ts
 ```
 
-Prefer local source and installed package types over this overview. When a
-Fibel MCP server is available, use `search_docs` to find the relevant subject
-and `read_doc` to load the exact current Markdown. For collection-based sites,
-use `list_collections` when the appropriate scope is unclear.
+Prefer local source and installed package types over this overview.
+
+## Look up facts
+
+Look up options, defaults, and behavior before you write them. The public
+documentation answers plain GET requests:
+
+```sh
+curl "https://fibel.dev/api/search?q=collections%20sidebar"
+curl "https://fibel.dev/api/pages/en/docs/collections?section=configure-collections"
+```
+
+1. Search. Each result has a `path` and, if one fits best, a `heading` with its `id`.
+2. Read `/api/pages/{path}`. Add `?section={id}` to read only that part.
+3. Send `Accept: text/markdown` for bare Markdown.
+
+`https://fibel.dev/llms.txt` lists all pages. If a Fibel MCP server is
+connected, `search_docs` and `read_doc` return the same results.
+
+The website describes the latest release. If the project uses an older
+version, the installed types decide.
 
 ## Package and commands
 
@@ -172,69 +189,63 @@ and cURL without live requests. Review the public JSON and examples before
 publishing. A custom `content` function can build Markdown links with
 `hrefFor(path)` for the current language, collection, and mount.
 
-## Optional agent integrations
+## Access for agents
 
-Append optional plugins after `defaultPlugins()`:
+`defaultPlugins()` contains `apiPlugin()`. It serves these read-only routes
+below `routing.basePath`:
+
+- `/api/search?q=&locale=&collection=&limit=`
+- `/api/pages?locale=&collection=`
+- `/api/pages/{path}?section=`
+- `/api/collections`
+- `/api/openapi.json`
+
+Hidden pages never appear. Turn the API off with
+`defaultPlugins().filter(({ name }) => name !== "api")`. A collection must not
+use the path `/api` while the API is on.
+
+Add the other parts when the site needs them:
 
 ```ts
 import { defaultPlugins, defineFibel } from "@k2b/fibel";
-import {
-  agentSkillsPlugin,
-  assistantPlugin,
-  mcpPlugin,
-  providerFromEnv,
-} from "@k2b/fibel/plugins";
+import { assistantPlugin, mcpPlugin, providerFromEnv } from "@k2b/fibel/plugins";
 
 export default defineFibel({
   title: "Product Docs",
+  siteUrl: "https://docs.example.com",
+  skills: "github.com/example/product",
   plugins: [
     ...defaultPlugins(),
     mcpPlugin(),
-    agentSkillsPlugin({ directory: "skills" }),
     assistantPlugin({ provider: providerFromEnv() }),
   ],
 });
 ```
 
-- `mcpPlugin()` exposes visible Markdown through read-only documentation tools.
+- `mcpPlugin()` offers the same search and pages as MCP tools at
+  `/_fibel/mcp`.
+- `skills` names the repository whose `skills/*/SKILL.md` files belong to the
+  product. Fibel shows the install command and does not serve the files.
 - `assistantPlugin()` answers from visible documentation and has bounded
   in-memory limits by default. Keep provider credentials server-side.
   Use `resume: true` to keep the conversation and panel size while the reader
   follows links in the same tab. Set `searchScope: "site"` to search all
   visible collections by default. Otherwise, search starts in the current
   collection. A reader can ask about other collections in either mode.
-- Use `defaultPlugins({ layout: { reader: true } })` for a compact sidebar
-  and an outline on long Markdown guides. Set `collectionNavigation` to
-  `"mobile"` only when the header already links to all collections.
-- `agentSkillsPlugin()` publishes self-contained `skills/*/SKILL.md` files at
-  `/.well-known/agent-skills/`. Each directory name must match the skill's
-  frontmatter `name`.
 
-With the default layout, `mcpPlugin()` alone adds an **MCP** footer item and
-`agentSkillsPlugin()` adds **Agents**. When both are active, one **Agents**
-dialog combines the Vercel Skills CLI install command with the Codex, Claude
-Code, OpenCode, and Other MCP setup. The skill provides compact workflow
-guidance; MCP supplies exact current documentation. Plugin order does not
-change the result.
+The **Agents** dialog in the footer, `llms.txt`, and the assistant name exactly
+what is switched on. Set `siteUrl` so that `llms.txt` contains full addresses.
 
-When `assistantPlugin()` is active, it automatically receives trusted setup
-metadata for the enabled Agent Skills and MCP plugins. It derives the Skills
-CLI command from the current request origin and the MCP endpoint from resolved
-routing. Omitted integrations are not described and require no opt-out.
+Version 0.10 removed `agentSkillsPlugin()`. Move its folders to `skills/` in the
+repository, set `skills`, and delete a host route for
+`/.well-known/agent-skills/*`.
 
-Agent Skills discovery is origin-scoped, not `basePath`-scoped. A standalone
-Fibel server receives root requests automatically. When Fibel is mounted below
-a Hono subrouter, forward both the public mount and the well-known route:
+Use `defaultPlugins({ layout: { reader: true } })` for a compact sidebar and an
+outline on long Markdown guides. Set `collectionNavigation` to `"mobile"` only
+when the header already links to all collections.
 
-```ts
-app.all("/.well-known/agent-skills/*", (c) =>
-  fibel.fetch(c.req.raw),
-);
-app.all("/docs/*", (c) => fibel.fetch(c.req.raw));
-```
-
-Only one Fibel instance can own the well-known route on an origin. Prefer one
-collection-based instance or explicitly choose the discovery owner.
+To publish the API as a reference page, pass `apiDocument(site, example)` from
+`@k2b/fibel/plugins` as `document` to `openApiPages()`.
 
 ## Verification
 
@@ -246,15 +257,12 @@ bun test
 bun run build
 ```
 
-For Agent Skills discovery, also check the site as a real consumer:
+Check the access for agents on the running site:
 
 ```sh
-bunx skills add https://docs.example.com
-bunx skills add https://docs.example.com --list
+curl "http://localhost:5173/llms.txt"
+curl "http://localhost:5173/api/search?q=install"
 ```
-
-These commands use the open-source Vercel Skills CLI. Test the deployed
-website origin because discovery is not scoped below `routing.basePath`.
 
 Do not claim a release from a passing local build. A release additionally
 requires the requested version change, exact-SHA CI, tag and push, registry

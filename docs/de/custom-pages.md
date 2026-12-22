@@ -76,7 +76,7 @@ export default defineFibel({
 });
 ```
 
-Gibt es eine Anleitung unter `/books`, erscheint **API** als Unterpunkt, solange die Anleitung oder die Referenz geöffnet ist. Der Link `/docs/de/books/api?op=GET+%2Fbooks` wählt `GET /books` aus. Leser können nach Methode oder Text filtern und zwischen **Reference**, **TypeScript** und **cURL** wechseln. Der Browser lädt nur die Dokumentation der eigenen Website. Er fragt keine Zugangsdaten ab und sendet keine Anfrage an die beschriebene API.
+Gibt es eine Anleitung unter `/books`, erscheint **API** als Unterpunkt, solange die Anleitung oder die Referenz geöffnet ist. Der Link `/docs/de/books/api?op=GET+%2Fbooks` wählt `GET /books` aus. Leser können nach Pfad, Name oder Methode filtern, zum Beispiel `GET books`, und zwischen **Reference**, **TypeScript** und **cURL** wechseln. Der Browser lädt nur die Dokumentation der eigenen Website. Er fragt keine Zugangsdaten ab und sendet keine Anfrage an die beschriebene API.
 
 Jede API braucht eine eindeutige `id` und einen eigenen `path`. Mit `index: { path: "/api" }` ergänzt du ein durchsuchbares Verzeichnis. Mit `collection` ordnest du die Seiten einer Sammlung zu. Der JSON-Download liefert das vollständige Dokument. Über `download` kannst du eine lokale Datei wie `/assets/books.json` verlinken. Veröffentliche nur Spezifikationen und Beispiele, die alle Leser sehen dürfen. Fibel folgt lokalen JSON-Pointern und lädt keine externen Referenzen nach.
 

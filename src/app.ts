@@ -30,12 +30,31 @@ export async function createFibelApp(input: FibelConfig): Promise<FibelApp> {
   for (const plugin of config.plugins) await plugin.transformContent?.(context);
   renderPages(context);
   for (const plugin of config.plugins) await plugin.afterContent?.(context);
-  context.routes = (await Promise.all(config.plugins.map((plugin) => plugin.routes?.(context) ?? []))).flat();
+  const routes = await Promise.all(config.plugins.map((plugin) => plugin.routes?.(context) ?? []));
+  context.routes = routes.flat();
+  warnHiddenRoutes(routes, config.plugins.map((plugin) => plugin.name));
 
   return {
     context,
     fetch: (request) => handleRequest(request, context),
   };
+}
+
+/** The first plugin wins a route. Say so instead of leaving the second one silently unreachable. */
+function warnHiddenRoutes(routes: FibelRoute[][], plugins: string[]) {
+  const owners = new Map<string, string>();
+  routes.forEach((entries, index) => {
+    const name = plugins[index]!;
+    for (const { path, scope = "both" } of entries) {
+      for (const place of scope === "both" ? ["public", "internal"] : [scope]) {
+        const owner = owners.get(`${place} ${path}`);
+        if (owner && owner !== name) {
+          console.warn(`[fibel] Plugin "${owner}" already serves ${path}. The route of plugin "${name}" is never reached. Put that plugin first or remove one.`);
+        }
+        owners.set(`${place} ${path}`, owner ?? name);
+      }
+    }
+  });
 }
 
 async function handleRequest(request: Request, context: FibelContext) {

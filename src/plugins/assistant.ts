@@ -12,7 +12,8 @@ import { createMemoryRateLimiter, type RateLimiter } from "./rate-limit";
 import { z } from "zod";
 import type { FibelContext, FibelPage, FibelPlugin, SearchEntry } from "../types";
 import { escapeHtml, joinUrl, json } from "../utils";
-import { hasPlugin } from "./agent-setup";
+import { excerpt } from "../documents";
+import { agentAccess } from "./agent-setup";
 import { assistantClientScript, assistantStyles } from "./assistant-ui";
 import { renderAssistantMarkdown } from "./markdown";
 
@@ -518,37 +519,26 @@ function buildAgentAccessContext(
   context: FibelContext,
   requestOrigin: string,
 ) {
-  const skills = hasPlugin(context, "agent-skills");
-  const mcp = hasPlugin(context, "mcp");
-  if (!skills && !mcp) return "";
-
-  const lines = ["Trusted agent access:"];
-  if (skills) {
+  const { llms, api, mcp, skill } = agentAccess(context);
+  const url = (path: string) => new URL(path, requestOrigin).toString();
+  const lines: string[] = [];
+  if (llms) lines.push(`documentation_address=${url(llms)}`);
+  if (api) {
     lines.push(
-      `agent_skills_install_command=bunx skills add ${requestOrigin}`,
-      "agent_skills_role=compact workflow guidance published by this website",
+      `http_api=${url(api)}`,
+      `http_api_description=${url(joinUrl(api, "openapi.json"))}`,
+      "http_api_access=public read-only documentation search and reading without authentication or setup",
     );
   }
+  if (skill) lines.push(`agent_skills_install_command=${skill}`);
   if (mcp) {
     lines.push(
-      `mcp_endpoint=${new URL(
-        joinUrl(
-          context.config.routing.basePath,
-          context.config.routing.internalPath,
-          "mcp",
-        ),
-        requestOrigin,
-      ).toString()}`,
+      `mcp_endpoint=${url(mcp.endpoint)}`,
       "mcp_access=public read-only documentation search and reading without authentication",
-      "mcp_role=exact current documentation",
     );
   }
-  if (skills && mcp) {
-    lines.push(
-      "agent_setup_recommendation=Install the skill for compact workflow guidance and connect MCP for exact current documentation.",
-    );
-  }
-  return lines.join("\n");
+  if (!api && !skill && !mcp) return "";
+  return ["Trusted agent access:", ...lines].join("\n");
 }
 
 function createSystemPromptContext(
@@ -819,16 +809,6 @@ function sourceFromSearch(entry: SearchEntry, query: string, maxChars: number): 
     collection: entry.collection,
     snippet: excerpt(entry.text, query, maxChars),
   };
-}
-
-function excerpt(text: string, query: string, maxChars: number) {
-  const normalized = text.replace(/\s+/g, " ").trim();
-  if (normalized.length <= maxChars) return normalized;
-  const terms = query.toLowerCase().split(/\s+/).filter((term) => term.length > 2);
-  const first = terms.map((term) => normalized.toLowerCase().indexOf(term)).find((index) => index >= 0) ?? 0;
-  const start = Math.max(0, first - Math.floor(maxChars / 3));
-  const value = normalized.slice(start, start + maxChars).trim();
-  return `${start > 0 ? "…" : ""}${value}${start + maxChars < normalized.length ? "…" : ""}`;
 }
 
 function truncate(value: string, maxChars: number) {

@@ -45,7 +45,8 @@ export function requestExamples(api: Api, op: ApiOperation) {
   const parameters = op.parameters.map((param) => resolveRef(api.document, param));
   const path = op.effectivePath.replace(/\{([^}]+)\}/g, (_, key: string) => {
     const parameter = parameters.find((param) => param.in === "path" && param.name === key);
-    return encodeURIComponent(String(parameter?.example ?? example(api, parameter?.schema, key)));
+    const value = encodeURIComponent(String(parameter?.example ?? example(api, parameter?.schema, key)));
+    return parameter?.["x-multi-segment"] === true ? value.replaceAll("%2F", "/") : value;
   });
   const url = new URL(origin + path);
   const headers: [string, string][] = [];

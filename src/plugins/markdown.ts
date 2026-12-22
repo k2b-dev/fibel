@@ -1,7 +1,8 @@
 import { Marked, type Renderer, type Tokens } from "marked";
 import { highlight } from "@k2b/stdlib";
 import type { FibelPlugin } from "../types";
-import { escapeHtml, slugify } from "../utils";
+import { headingIds } from "../documents";
+import { escapeHtml } from "../utils";
 
 export function markdownPlugin(): FibelPlugin {
   return {
@@ -14,17 +15,18 @@ export function markdownPlugin(): FibelPlugin {
 
 function renderMarkdown(markdown: string) {
   const marked = new Marked({ gfm: true, breaks: false });
+  const nextId = headingIds();
   let skippedFirstH1 = false;
 
   marked.use({
     renderer: {
       heading(token: Tokens.Heading) {
-        const text = token.text;
-        const id = slugify(text);
         if (token.depth === 1 && !skippedFirstH1) {
           skippedFirstH1 = true;
           return "";
         }
+        const text = token.text;
+        const id = nextId(text);
         return `<h${token.depth} id="${escapeHtml(id)}" class="heading-anchor group">${text}${headingCopy(id, stripHtml(text))}</h${token.depth}>`;
       },
       code(token: Tokens.Code) {

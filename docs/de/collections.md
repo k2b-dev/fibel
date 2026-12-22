@@ -173,10 +173,7 @@ Globale `llms.txt`-Dateien beschreiben die Instanz und verlinken alle Collection
 
 Sitemap, Sprachalternativen, Canonical-Tags und rohe Markdown-URLs verwenden die kanonische Route mit Locale und Collection.
 
-Agent Skills sind unabhängig von Locales und Collections. Ein konfiguriertes
-`agentSkillsPlugin()` veröffentlicht einen origin-weiten Skill-Index für die
-gesamte Fibel-Instanz. Der Skill kann für exakte Collection-spezifische Details
-den gemeinsamen MCP-Server und dessen Tool `list_collections` verwenden.
+Die [HTTP-API](/de/docs/http-api) nimmt `collection=ui` für die Suche und die Seitenliste an.
 
 ## Bestehende Sites bleiben unverändert
 

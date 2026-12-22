@@ -1,9 +1,8 @@
 import { defaultPlugins, defineFibel } from "./src";
-import type { FibelCustomPageRenderContext, FibelHeaderLinkContext, FibelPlugin } from "./src";
-import library from "./demo/library.openapi.json";
+import type { FibelConfig, FibelCustomPageRenderContext, FibelHeaderLinkContext, FibelPlugin } from "./src";
 import { openApiPages } from "./src/openapi";
 import {
-  agentSkillsPlugin,
+  apiDocument,
   assistantPlugin,
   blogPlugin,
   imprintPlugin,
@@ -164,12 +163,31 @@ const icons: FibelPlugin = {
   },
 };
 
+// Pages that moved keep their old address.
+const moved = {
+  "docs/agent-skills": "docs/configuration#agent-skill",
+  "docs/agent-skills.md": "docs/configuration.md",
+  "api-demo": "docs/http-api/reference",
+};
+
+const redirects: FibelPlugin = {
+  name: "site-redirects",
+  routes: ({ config }) =>
+    config.locales.flatMap(({ code }) =>
+      Object.entries(moved).map(([from, to]) => ({
+        path: `/${code}/${from}`,
+        scope: "public" as const,
+        handler: () => new Response(null, { status: 301, headers: { Location: `/${code}/${to}` } }),
+      })),
+    ),
+};
+
 const headerLink = (label: string, path: string) => {
   const href = ({ locale }: FibelHeaderLinkContext) => `/${locale}/${path}`;
   return { label, href, activeWhen: href };
 };
 
-export default defineFibel({
+const site = {
   title: "Fibel",
   description: "Publish Markdown collections and host-rendered application pages in one documentation shell with search, multilingual routing, and Markdown sources for tools.",
   siteUrl: "https://fibel.dev",
@@ -192,14 +210,14 @@ export default defineFibel({
       description: "Interactive host-rendered pages inside the Fibel shell.",
       content: "custom-demo",
     },
-    {
-      id: "api-demo",
-      label: "API Demo",
-      description: "An OpenAPI document as a searchable reference.",
-      content: "api-demo",
-    },
   ],
   defaultCollection: "docs",
+  defaultLocale: "en",
+} satisfies FibelConfig;
+
+export default defineFibel({
+  ...site,
+  skills: "github.com/k2b-dev/fibel",
   pages: [
     {
       path: "/",
@@ -215,9 +233,19 @@ export default defineFibel({
       render: renderCounterDemo,
     },
     ...openApiPages({
-      collection: "api-demo",
-      apis: [{ id: "library", path: "/", section: "Demo", navTitle: "Library API", navIcon: "icon icon-api", document: library }],
-      exampleOrigin: "https://library.example",
+      collection: "docs",
+      apis: [
+        {
+          id: "fibel",
+          name: "HTTP",
+          path: "/http-api/reference",
+          navTitle: "Reference",
+          section: "Built-in plugins",
+          order: 27,
+          document: apiDocument(site, { path: "en/docs/mcp", section: "available-tools", query: "rate limit" }),
+        },
+      ],
+      exampleOrigin: site.siteUrl,
     }),
   ],
   header: {
@@ -225,7 +253,7 @@ export default defineFibel({
       headerLink("Docs", "docs"),
       headerLink("Blog", "blog"),
       headerLink("Custom page", "custom-demo"),
-      headerLink("API", "api-demo"),
+      headerLink("API", "docs/http-api/reference"),
     ],
   },
   assets: "assets",
@@ -238,7 +266,6 @@ export default defineFibel({
     { code: "en", label: "English" },
     { code: "de", label: "Deutsch" },
   ],
-  defaultLocale: "en",
   theme: {
     defaultMode: "light",
     cookieName: "fibel_theme",
@@ -252,7 +279,7 @@ export default defineFibel({
     icons,
     imprintPlugin({ url: "https://impressum.valentin-kolb.com", label: "Impressum" }),
     mcpPlugin(),
-    agentSkillsPlugin({ directory: "skills" }),
+    redirects,
     blogPlugin({ collection: "blog" }),
     ...assistant,
   ],

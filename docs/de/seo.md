@@ -89,7 +89,7 @@ Fibel deklariert bewusst keine `SearchAction`. Dieses Markup verspricht Crawlern
 /de/llms-full.txt      alle Seiten eines Locales in einer Datei
 ```
 
-Der Index folgt der `llms.txt`-Konvention: Titel, kurze Zusammenfassung, dann die Seiten gruppiert nach Sidebar-Section. Jeder Eintrag verlinkt mit seiner Beschreibung auf die rohe Markdown-Route, ein Modell kann also genau die Seite laden, die es braucht. `llms-full.txt` enthält das Markdown aller Seiten für Werkzeuge, die lieber einen einzigen Request machen.
+Der Index folgt der `llms.txt`-Konvention: zuerst Titel und kurze Zusammenfassung. Danach steht, wie man per HTTP sucht und liest. MCP-Endpunkt und Skill-Befehl folgen, wenn es sie gibt. Zum Schluss kommen die Seiten, gruppiert nach Sidebar-Section. Jeder Eintrag verlinkt mit seiner Beschreibung auf die rohe Markdown-Route, ein Modell kann also genau die Seite laden, die es braucht. `llms-full.txt` enthält das Markdown aller Seiten für Werkzeuge, die lieber einen einzigen Request machen.
 
 Versteckte Seiten fehlen in beiden.
 

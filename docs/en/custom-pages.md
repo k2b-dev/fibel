@@ -76,7 +76,7 @@ export default defineFibel({
 });
 ```
 
-If the guide at `/books` exists, its sidebar entry shows **API** when the guide or the reference is active. The link `/docs/en/books/api?op=GET+%2Fbooks` selects `GET /books`. A reader can filter routes by method or search term and switch between **Reference**, **TypeScript**, and **cURL**. The browser only loads documentation from this site. It never prompts for credentials or calls the documented service.
+If the guide at `/books` exists, its sidebar entry shows **API** when the guide or the reference is active. The link `/docs/en/books/api?op=GET+%2Fbooks` selects `GET /books`. A reader can filter routes by path, name, or method, for example `GET books`, and switch between **Reference**, **TypeScript**, and **cURL**. The browser only loads documentation from this site. It never prompts for credentials or calls the documented service.
 
 Give each API a unique `id` and page `path`. Use `index: { path: "/api" }` to add a searchable directory or `collection` to place the pages in a collection. The JSON download serves the complete document. Set `download` on a source to reuse a local asset such as `/assets/books.json`. Publish only specifications and examples that readers may see. Fibel follows local JSON pointers and does not fetch external references.
 

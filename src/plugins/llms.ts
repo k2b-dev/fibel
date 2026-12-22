@@ -1,6 +1,7 @@
 import type { FibelContext, FibelPage, FibelPlugin, FibelRoute } from "../types";
 import { navKey } from "../collections";
 import { absoluteUrl, joinUrl, text } from "../utils";
+import { agentAccess } from "./agent-setup";
 
 const markdown = (value: string) => text(value, "text/markdown; charset=utf-8");
 
@@ -44,6 +45,7 @@ function renderIndex(
     "",
     `> ${collection?.description ?? config.description}`,
     "",
+    ...agentInstructions(locale, context, collectionId),
   ];
 
   const others = config.locales.filter((candidate) => candidate.code !== locale);
@@ -111,6 +113,25 @@ function renderIndex(
     "",
   );
   return lines.join("\n");
+}
+
+function agentInstructions(locale: string, context: FibelContext, collection?: string) {
+  const { api, mcp, skill } = agentAccess(context);
+  const lines: string[] = [];
+  if (api) {
+    const url = (path: string) => sourceUrl(joinUrl(api, path), context);
+    const scope = `locale=${locale}${collection ? `&collection=${collection}` : ""}`;
+    lines.push(
+      "Search and read these pages with plain GET requests. No key or setup is needed.",
+      "",
+      `- Search: \`${url("search")}?q=WORDS&${scope}\` returns the best pages, each with its \`path\` and the best matching \`heading\`.`,
+      `- Read: \`${url("pages")}/PATH\` returns the page with that \`path\` as JSON, or as Markdown with \`Accept: text/markdown\`. Add \`?section=HEADING_ID\` to read only one part.`,
+      `- List: \`${url("pages")}?${scope}\` returns all pages. All routes: ${url("openapi.json")}`,
+    );
+  }
+  if (mcp) lines.push(`- MCP server (Streamable HTTP): ${sourceUrl(mcp.endpoint, context)}`);
+  if (skill) lines.push(`- Agent skill: \`${skill}\``);
+  return lines.length ? [...lines, ""] : [];
 }
 
 function renderFull(

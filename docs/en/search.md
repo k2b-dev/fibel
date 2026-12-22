@@ -6,7 +6,7 @@ order: 30
 navIcon: icon icon-search
 description: The search plugin builds an index from Markdown content and exposes an endpoint for spotlight search.
 tags: [search, spotlight, plugin]
-updated: 2026-06-09
+updated: 2026-12-22
 ---
 
 # Search
@@ -38,9 +38,14 @@ The index includes:
 - Page title.
 - Page description.
 - Sidebar section.
-- Markdown text of the page.
+- Headings of the page.
+- Markdown text of the page, including code.
 
 For custom pages, optional `content` Markdown is indexed instead of rendered component HTML. Search entries also carry their collection ID and label when collections are configured.
+
+Pages rank by the words they contain. Rare words count more than common ones, and words in a title or heading count more than words in the text. If no word matches, Fibel looks for a title that is spelled similarly.
+
+This endpoint belongs to the search dialog. For your own programs use the [HTTP API](/en/docs/http-api). It also returns the matching section and a snippet.
 
 Search is locale-aware. An English query searches English pages. A German query searches German pages.
 

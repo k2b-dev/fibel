@@ -6,7 +6,7 @@ order: 29
 navIcon: icon icon-robot
 description: Expose visible Fibel documentation to coding agents through a public, read-only MCP endpoint.
 tags: [mcp, coding-agents, plugin]
-updated: 2026-07-29
+updated: 2026-12-22
 ---
 
 # MCP for coding agents
@@ -32,29 +32,20 @@ export default defineFibel({
 
 With the default routing, the Streamable HTTP endpoint is available at `/_fibel/mcp`. A site mounted below `/docs` exposes `/docs/_fibel/mcp`.
 
-When the default layout is present, the plugin also adds an **MCP** item to
-the footer. It opens setup instructions and an absolute endpoint URL derived
-from the current browser origin and Fibel routing.
+The **Agents** dialog in the footer then shows the endpoint and the command for Codex, Claude Code, and OpenCode. `llms.txt` names the endpoint as well.
 
-When `agentSkillsPlugin()` is active in the same instance, the footer item is
-named **Agents** instead. One dialog then combines a **Skills** tab with the
-MCP setup for Codex, Claude Code, OpenCode, and other clients. The installed skill
-provides compact workflow guidance; MCP supplies exact current documentation.
-Plugin order does not affect this composition.
-
-No additional application URL setting is required. `siteUrl` remains the
-canonical public URL used by SEO and discovery output.
+Agents that only look something up now and then need no MCP connection. They can use the [HTTP API](/en/docs/http-api), which returns the same results.
 
 ## Available tools
 
 Every server exposes:
 
-- `search_docs({ query, locale?, collection? })` searches visible pages. An omitted locale uses `defaultLocale`; an omitted collection searches the complete instance.
-- `read_doc({ href })` returns the Markdown body of one exact visible page found by the search tool.
+- `search_docs({ query, locale?, collection? })` finds visible pages. Each result names the best matching section and shows the text around the match. Without `locale` it searches the default language, without `collection` the whole site.
+- `read_doc({ href, section? })` returns the Markdown of one page from the search results. With a section id it returns only that heading with everything below it. A page with more than 20,000 characters starts with a list of its section ids.
 
 When collections are configured, the server also exposes `list_collections()`. It returns each collection's ID, label, and description so an agent can select a search scope before querying.
 
-The tools use the existing Fibel search and page content. Markdown files and the explicit `content` Markdown of [custom pages](/en/docs/custom-pages) are therefore available without indexing rendered HTML.
+The tools and the HTTP API share one search and one page reader. Markdown files and the explicit `content` Markdown of [custom pages](/en/docs/custom-pages) are therefore available without indexing rendered HTML.
 
 Pages with `hidden: true` are excluded. The endpoint cannot read arbitrary files or paths.
 
@@ -62,12 +53,7 @@ Pages with `hidden: true` are excluded. The endpoint cannot read arbitrary files
 
 Add the displayed URL as a remote Streamable HTTP MCP server in the coding agent. Name the server after its documentation scope, for example `product-docs`. Authentication headers are not needed.
 
-Once connected, the agent can discover `search_docs` and `read_doc` and call them when a request needs documentation details. Client-specific setup formats differ, so the footer dialog provides the endpoint rather than a configuration file tied to one agent.
-
-When the **Skills** tab is available, it installs the website-published skill
-with the open-source [Vercel Skills CLI](https://github.com/vercel-labs/skills).
-Connecting MCP as well is recommended: the skill explains how to work with the
-product, while MCP retrieves its current documentation.
+Once connected, the agent can discover `search_docs` and `read_doc` and call them when a request needs documentation details. For clients without a command in the footer dialog, choose **Other** and copy the endpoint.
 
 ## Collections or several Fibel instances
 

@@ -42,7 +42,7 @@
 }
 .api-ref a { color: var(--fibel-accent-foreground); text-decoration: none; }
 .api-ref a:hover { text-decoration: underline; }
-.api-ref :is(a, summary, input, select, button, pre, .api-detail):focus-visible {
+.api-ref :is(a, summary, input, button, pre, .api-detail):focus-visible {
   outline: 2px solid var(--fibel-accent);
   outline-offset: 2px;
 }
@@ -87,16 +87,6 @@
 .api-search input { flex: 1; min-width: 0; height: 2rem; background: transparent; }
 .api-search input::placeholder { color: var(--api-muted); }
 .api-ref .api-search input:focus-visible { outline: none; }
-.api-search select {
-  max-width: 44%;
-  border-inline-start: 1px solid var(--api-line);
-  padding-inline: .5rem .15rem;
-  margin: 0 .45rem 0 .2rem;
-  background: var(--api-canvas);
-  color: var(--api-ink-2);
-  font-size: .765rem;
-  cursor: pointer;
-}
 .api-search button, .api-ref .api-close, .api-ref .api-copy {
   display: inline-grid;
   place-items: center;
@@ -345,6 +335,6 @@
 }
 @media (pointer: coarse) {
   .api-group > summary { margin-inline-end: 3rem; }
-  .api-ref :is(.api-copy,.api-close,.api-search button,.api-search select,.api-tabs label,summary,.api-top a) { min-height: 2.75rem; }
+  .api-ref :is(.api-copy,.api-close,.api-search button,.api-tabs label,summary,.api-top a) { min-height: 2.75rem; }
   .api-ref :is(.api-copy,.api-close,.api-search button) { width: 2.75rem; }
 }

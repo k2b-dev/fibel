@@ -141,7 +141,7 @@ Die gemeinsamen Limiter müssen getrennte Session- und globale Zähler verwenden
 
 `systemPrompt` enthält vertrauenswürdige Anweisungen des Betreibers. Dort gehören ein kurzer Produktüberblick und stabile Produktregeln hinein, nicht die gesamte Dokumentation. Fibel ergänzt außerdem die aufgelöste Site-Beschreibung, die aktuelle Collection und die Beschreibung der aktuellen Seite als vertrauenswürdigen Überblickskontext. Einfache Fragen zu Identität, grobem Funktionsumfang, Collection und aktueller Seite lassen sich daraus ohne Tool-Aufruf beantworten.
 
-Aktive Agent-Integrationen werden automatisch ergänzt. Ist `agentSkillsPlugin()` aktiv, enthält der vertrauenswürdige Kontext den Skills-CLI-Befehl für den aktuellen Request-Origin. Ist `mcpPlugin()` aktiv, enthält er den aufgelösten öffentlichen, schreibgeschützten MCP-Endpunkt und den Hinweis, dass keine Authentifizierung erforderlich ist. Bei beiden Plugins kennt der Assistent außerdem die Aufgabenteilung: Der Skill liefert kompakte Arbeitsanweisungen, MCP die exakte aktuelle Dokumentation. Nicht aktivierte Plugins werden nicht erwähnt; weitere Konfiguration und ein Opt-out sind nicht erforderlich.
+Der Assistent kann Lesern erklären, wie sie ihren eigenen Agenten anbinden. Sein vertrauenswürdiger Kontext enthält die Adresse von `llms.txt`, die [HTTP-API](/de/docs/http-api), den MCP-Endpunkt und den Befehl aus [`skills`](/de/docs/configuration#agent-skill). Er nennt nur, was eingeschaltet ist.
 
 Bei Fragen außerhalb des vertrauenswürdigen Kontexts durchsucht der Assistent die sichtbare Dokumentation. Reichen die begrenzten Suchausschnitte aus, kann er direkt antworten; andernfalls liest er genau einen Treffer vollständig.
 

@@ -6,7 +6,7 @@ order: 1
 navIcon: icon icon-home
 description: Fibel publishes Markdown and host-rendered application pages in one documentation shell with search, multilingual routing, and Markdown sources for tools.
 tags: [overview, markdown, docs]
-updated: 2026-07-26
+updated: 2026-12-22
 ---
 
 # Fibel
@@ -28,16 +28,13 @@ bunx --bun @k2b/fibel dev
 
 Fibel moved from `@valentinkolb/fibel` to `@k2b/fibel` in `v0.2.0`. Existing projects need to replace root imports with `@k2b/fibel`, plugin imports with `@k2b/fibel/plugins`, and CLI commands with `bunx --bun @k2b/fibel`. The previous package is deprecated.
 
-Projects worked on by coding agents should also install the English Fibel
-Agent Skill directly from this website with the
-[open-source Vercel Skills CLI](https://github.com/vercel-labs/skills):
+If a coding agent works on your documentation, install the Fibel skill for it:
 
 ```sh
-bunx skills add https://fibel.dev
+bunx skills add github.com/k2b-dev/fibel
 ```
 
-It provides a concise workflow and uses the public Fibel MCP server for exact
-current details. The agent still answers in the user's language.
+The skill explains how to set up and write a Fibel site. It looks up current details on this website.
 
 ## Capabilities
 
@@ -47,7 +44,7 @@ current details. The agent still answers in the user's language.
 - Native language routes and a language switcher that preserves the current page.
 - Light and dark mode resolved on the server, so the first paint is already correct.
 - Canonical URLs, `hreflang` alternates, a sitemap, and structured data for search engines.
-- `llms.txt` and raw `.md` routes for tools that read documentation directly.
+- An [HTTP API](/en/docs/http-api) for agents and scripts, `llms.txt`, and raw `.md` routes.
 - A plugin API for replacing or extending any built-in behavior.
 
 ## Machine-readable output
@@ -57,8 +54,9 @@ Documentation is increasingly processed by tools rather than read in a browser. 
 ```txt
 /en/configuration        the rendered page
 /en/configuration.md     the Markdown source
-/llms.txt                an index of all pages, grouped by section
+/llms.txt                how to search and read, and an index of all pages
 /llms-full.txt           the complete documentation in a single file
+/api/search?q=routing    the best matching pages and sections as JSON
 ```
 
 These are stable URLs, not file downloads. Pages excluded from navigation are excluded here as well.
@@ -103,4 +101,4 @@ Frontmatter controls metadata, navigation, and the chips below the page title. A
 
 ## Next steps
 
-[Configuration](/en/docs/configuration) covers project setup. [Hosting](/en/docs/runtime) describes running Fibel as a server or mounting it inside an existing application. [SEO](/en/docs/seo) documents what search engines and language models receive. [Agent Skills](/en/docs/agent-skills) documents website-based skill installation. [Built-in plugins](/en/docs/built-in-plugins) lists the default capabilities, and [Plugin API](/en/docs/plugins) describes how to extend them.
+[Configuration](/en/docs/configuration) covers project setup. [Hosting](/en/docs/runtime) describes running Fibel as a server or mounting it inside an existing application. [SEO](/en/docs/seo) documents what search engines and language models receive. [HTTP API](/en/docs/http-api) shows how agents and scripts use your site. [Built-in plugins](/en/docs/built-in-plugins) lists the default capabilities, and [Plugin API](/en/docs/plugins) describes how to extend them.

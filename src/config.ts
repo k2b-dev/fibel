@@ -75,6 +75,10 @@ export function resolveConfig(config: FibelConfig): ResolvedFibelConfig {
   }
   validateCollectionRoutes(collections, locales, config);
   validateCustomPageCollections(config, collections, defaultCollection);
+  // Readers paste this value into a shell, so only a plain repository address may pass.
+  if (config.skills !== undefined && !/^(?:https:\/\/)?\w[\w.-]*(?:\/\w[\w.-]*)+$/.test(config.skills)) {
+    throw new Error(`skills "${config.skills}" must be a repository address such as "github.com/owner/repository".`);
+  }
 
   return {
     title: config.title,
@@ -108,6 +112,7 @@ export function resolveConfig(config: FibelConfig): ResolvedFibelConfig {
     footerLinks: config.footerLinks ?? [],
     pages: [...(config.pages ?? [])],
     plugins: config.plugins ?? defaultPlugins(),
+    skills: config.skills,
   };
 }
 

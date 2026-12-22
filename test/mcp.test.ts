@@ -2,10 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createMemoryRateLimiter } from "../src/plugins/rate-limit";
 import config from "./fixture-config";
 import { createFibelApp, defaultPlugins, type FibelConfig } from "../src";
-import {
-  agentSkillsPlugin,
-  mcpPlugin,
-} from "../src/plugins";
+import { mcpPlugin } from "../src/plugins";
 
 function mcpConfig(overrides: Partial<FibelConfig> = {}): FibelConfig {
   return {
@@ -60,220 +57,6 @@ async function mcpRequest(
 }
 
 describe("MCP plugin", () => {
-  test("renders setup UI only when the plugin is active", async () => {
-    const enabled = await createFibelApp(mcpConfig());
-    const enabledHtml = await (await enabled.fetch(new Request("http://localhost/en"))).text();
-    expect(enabledHtml).toContain("data-fibel-agent-setup-open");
-    expect(enabledHtml).toContain("data-fibel-mcp-open");
-    expect(enabledHtml).toContain("data-fibel-agent-setup-dialog");
-    expect(enabledHtml).toContain(
-      "h-[min(42rem,calc(100dvh-2rem))]",
-    );
-    expect(enabledHtml).toContain(
-      "relative flex min-h-full flex-col",
-    );
-    expect(enabledHtml).toContain(
-      "mb-0 mt-auto border-t",
-    );
-    expect(enabledHtml).toContain('data-fibel-mcp-dialog data-endpoint="/_fibel/mcp"');
-    expect(enabledHtml).toContain('src="/_fibel/mcp.js?');
-    expect(enabledHtml).toContain('role="tablist"');
-    expect(enabledHtml).toContain('data-fibel-agent-setup-tab="general"');
-    expect(enabledHtml).toContain('data-fibel-agent-setup-tab="codex"');
-    expect(enabledHtml).toContain('data-fibel-agent-setup-tab="claude"');
-    expect(enabledHtml).toContain('data-fibel-agent-setup-tab="opencode"');
-    expect(enabledHtml).not.toContain('data-fibel-agent-setup-tab="skills"');
-    expect(enabledHtml).toContain("codex mcp add fibel --url {endpoint}");
-    expect(enabledHtml).toContain("claude mcp add --transport http fibel {endpoint}");
-    expect(enabledHtml).toContain("opencode mcp add fibel --url {endpoint}");
-    expect(enabledHtml).toContain(">MCP</button>");
-    expect(enabledHtml).not.toContain(">Agents</button>");
-
-    const disabled = await createFibelApp({ ...config, plugins: defaultPlugins() });
-    const disabledHtml = await (await disabled.fetch(new Request("http://localhost/en"))).text();
-    expect(disabledHtml).not.toContain("data-fibel-agent-setup-open");
-    expect(disabledHtml).not.toContain("data-fibel-mcp-open");
-    expect(disabledHtml).not.toContain("data-fibel-agent-setup-dialog");
-  });
-
-  test("renders a standalone Skills setup without empty MCP controls", async () => {
-    const app = await createFibelApp({
-      ...config,
-      plugins: [
-        ...defaultPlugins(),
-        agentSkillsPlugin({ directory: "skills" }),
-      ],
-    });
-    const html = await (
-      await app.fetch(new Request("http://localhost/en"))
-    ).text();
-
-    expect(html).toContain(">Agents</button>");
-    expect(html).toContain("data-fibel-agent-setup-open");
-    expect(html).not.toContain("data-fibel-mcp-open");
-    expect(html).toContain(
-      'data-fibel-agent-setup-panel="skills"',
-    );
-    expect(html).not.toContain('role="tablist"');
-    expect(html).not.toContain(
-      'data-fibel-agent-setup-panel="general"',
-    );
-    expect(html).toContain(
-      'data-command="bunx skills add {origin}"',
-    );
-    expect(html).toContain("https://github.com/vercel-labs/skills");
-    expect(html).toContain('src="/_fibel/agents.js?');
-    expect(occurrences(html, "data-fibel-agent-setup-dialog")).toBe(1);
-
-    const script = await app.fetch(
-      new Request("http://localhost/_fibel/agents.js"),
-    );
-    expect(script.status).toBe(200);
-    expect(await script.text()).toContain(
-      '.replace("{origin}", window.location.origin)',
-    );
-    expect(
-      (
-        await app.fetch(
-          new Request(
-            "http://localhost/.well-known/agent-skills/index.json",
-          ),
-        )
-      ).status,
-    ).toBe(200);
-    expect(
-      (
-        await app.fetch(
-          new Request("http://localhost/_fibel/mcp"),
-        )
-      ).status,
-    ).toBe(404);
-
-    const german = await (
-      await app.fetch(new Request("http://localhost/de"))
-    ).text();
-    expect(german).toContain("Open-Source-Skills-CLI von Vercel");
-    expect(german).toContain(
-      "Ein zusätzlich aktivierter MCP-Server kann exakte aktuelle Dokumentation bereitstellen.",
-    );
-  });
-
-  test("combines Skills and MCP setup independently of plugin order", async () => {
-    const orderings = [
-      [
-        testMcpPlugin(),
-        agentSkillsPlugin({ directory: "skills" }),
-      ],
-      [
-        agentSkillsPlugin({ directory: "skills" }),
-        testMcpPlugin(),
-      ],
-    ];
-
-    for (const optionalPlugins of orderings) {
-      const app = await createFibelApp({
-        ...config,
-        plugins: [...defaultPlugins(), ...optionalPlugins],
-      });
-      const html = await (
-        await app.fetch(new Request("http://localhost/en"))
-      ).text();
-
-      expect(html).toContain(">Agents</button>");
-      expect(html).not.toContain(">MCP</button>");
-      expect(html).toContain(
-        'data-fibel-agent-setup-tab="skills"',
-      );
-      expect(html).toContain(
-        'data-fibel-agent-setup-tab="general"',
-      );
-      expect(html).toContain(
-        'data-fibel-agent-setup-tab="codex"',
-      );
-      expect(html).toContain(
-        'data-fibel-agent-setup-tab="claude"',
-      );
-      expect(html).toContain(
-        'data-fibel-agent-setup-tab="opencode"',
-      );
-      expect(html).toContain(">Other</button>");
-      expect(
-        html.indexOf('data-fibel-agent-setup-tab="skills"'),
-      ).toBeLessThan(
-        html.indexOf('data-fibel-agent-setup-tab="codex"'),
-      );
-      expect(
-        html.indexOf('data-fibel-agent-setup-tab="codex"'),
-      ).toBeLessThan(
-        html.indexOf('data-fibel-agent-setup-tab="claude"'),
-      );
-      expect(
-        html.indexOf('data-fibel-agent-setup-tab="claude"'),
-      ).toBeLessThan(
-        html.indexOf('data-fibel-agent-setup-tab="opencode"'),
-      );
-      expect(
-        html.indexOf('data-fibel-agent-setup-tab="opencode"'),
-      ).toBeLessThan(
-        html.indexOf('data-fibel-agent-setup-tab="general"'),
-      );
-      expect(html).toContain(
-        'data-command="bunx skills add {origin}"',
-      );
-      expect(html).toContain(
-        "For exact, current details, also connect the MCP server through one of the agent tabs.",
-      );
-      expect(html).toContain(
-        "https://github.com/vercel-labs/skills",
-      );
-      expect(html).toContain('src="/_fibel/mcp.js?');
-      expect(html).not.toContain('src="/_fibel/agents.js?');
-      expect(occurrences(html, "data-fibel-agent-setup-open")).toBe(
-        1,
-      );
-      expect(
-        occurrences(html, "data-fibel-agent-setup-dialog"),
-      ).toBe(1);
-
-      expect(
-        (
-          await app.fetch(
-            new Request(
-              "http://localhost/.well-known/agent-skills/index.json",
-            ),
-          )
-        ).status,
-      ).toBe(200);
-      expect(
-        (
-          await app.fetch(
-            new Request("http://localhost/_fibel/mcp.js"),
-          )
-        ).status,
-      ).toBe(200);
-      expect(
-        (
-          await app.fetch(
-            new Request("http://localhost/_fibel/agents.js"),
-          )
-        ).status,
-      ).toBe(404);
-
-      const german = await (
-        await app.fetch(new Request("http://localhost/de"))
-      ).text();
-      expect(german).toContain(">Andere</button>");
-    }
-  });
-
-  test("uses a distinct setup name for a mounted instance", async () => {
-    const app = await createFibelApp(mcpConfig({ routing: { ...config.routing, basePath: "/docs" } }));
-    const html = await (await app.fetch(new Request("http://localhost/docs/en"))).text();
-    expect(html).toContain("codex mcp add fibel-docs --url {endpoint}");
-    expect(html).toContain("claude mcp add --transport http fibel-docs {endpoint}");
-    expect(html).toContain("opencode mcp add fibel-docs --url {endpoint}");
-  });
-
   test("exposes two read-only documentation tools", async () => {
     const app = await createFibelApp(mcpConfig());
     const initialize = await mcpRequest(app, "/_fibel/mcp", "initialize", {
@@ -338,6 +121,41 @@ describe("MCP plugin", () => {
       arguments: { href: "/en/status-card" },
     });
     expect(page.body.result?.content?.[0]?.text).toContain("Use the `tone` property");
+  });
+
+  test("finds and reads one section of a long page", async () => {
+    const filler = "An ordinary sentence about nothing in particular. ".repeat(500);
+    const app = await createFibelApp(
+      mcpConfig({
+        pages: [
+          {
+            path: "/operations",
+            title: "Operations",
+            description: "Run the service.",
+            content: `# Operations\n\n${filler}\n\n## Backup\n\nRun the backup.\n\n### Restore\n\nUse the zebra command.\n\n## Upgrade\n\nStop first.`,
+            render: ({ content }) => content.html,
+          },
+        ],
+      }),
+    );
+    const call = async (name: string, args: Record<string, unknown>) =>
+      (await mcpRequest(app, "/_fibel/mcp", "tools/call", { name, arguments: args })).body.result!;
+
+    const found = (await call("search_docs", { query: "zebra command" })).content![0]!.text;
+    expect(found).toContain("  Section: Restore (restore)\n  Match: Use the zebra command.");
+
+    const section = await call("read_doc", { href: "/en/operations", section: "backup" });
+    expect(section.content).toEqual([
+      { type: "text", text: "## Backup\n\nRun the backup.\n\n### Restore\n\nUse the zebra command." },
+    ]);
+
+    const [outline, page] = (await call("read_doc", { href: "/en/operations" })).content!;
+    expect(outline!.text).toEndWith("- Backup (backup)\n  - Restore (restore)\n- Upgrade (upgrade)");
+    expect(page!.text).toStartWith("# Operations");
+
+    const unknown = await call("read_doc", { href: "/en/operations", section: "missing" });
+    expect(unknown.isError).toBe(true);
+    expect(unknown.content![0]!.text).toContain("This page has: backup, restore, upgrade.");
   });
 
   test("describes and searches configured collections", async () => {
@@ -489,7 +307,3 @@ describe("MCP plugin", () => {
     expect(second.body.error?.message).toContain("request limit");
   });
 });
-
-function occurrences(value: string, needle: string) {
-  return value.split(needle).length - 1;
-}

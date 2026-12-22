@@ -43,17 +43,15 @@ export function openApiPages(options: OpenApiOptions): FibelCustomPage[] {
     }
     const key = params.get("op");
     const q = params.get("q")?.trim() ?? "";
-    const selection = params.get("method")?.toUpperCase() ?? "";
     // Only an uppercase prefix narrows the method. “Delete contacts” can name a POST route.
     const words = q.split(/\s+/);
-    const method = methods.has(selection) ? selection : methods.has(words[0]) ? words.shift() : undefined;
+    const method = methods.has(words[0]) ? words.shift() : undefined;
     const terms = words.map((term) => term.toLowerCase()).filter(Boolean);
-    const filtered = Boolean(q || method);
+    const filtered = Boolean(q);
     const owner = source ?? sources.get(params.get("app") ?? "");
     const api = source ?? (key && !filtered ? owner : undefined);
     const base = api ? href(api) : page.href;
     const filters = new URLSearchParams(q ? { q } : {});
-    if (methods.has(selection)) filters.set("method", selection);
     const close = filters.size ? `${base}?${filters}` : base;
 
     const list = (api?.operations ?? all).filter((op) => {
@@ -94,7 +92,7 @@ export function openApiPages(options: OpenApiOptions): FibelCustomPage[] {
       }
       const groups = Map.groupBy(list, (op) => api ? op.tags[0] || "Endpoints" : op.app.name);
       const summary = filtered ? `<div class="api-filtered"><span>${count(list.length)}</span><a href="${escape(base)}">Clear search</a></div>` : "";
-      if (!list.length) return summary + "<p>No matching operations. Try a shorter path or a different method.</p>";
+      if (!list.length) return summary + "<p>No matching operations. Try a shorter path.</p>";
       return summary + Array.from(groups, ([label, operations]) => {
         const id = "group-" + label.replaceAll(" ", "-");
         return `<div class="api-section">
@@ -113,8 +111,6 @@ export function openApiPages(options: OpenApiOptions): FibelCustomPage[] {
       : `<span>${catalog.length} APIs · ${count(all.length)}</span>`;
     const about = api ? escape(api.description) : escape(index?.description ?? intro) + (index?.link
       ? ` <a href="${escape(hrefFor(index.link.path))}">${escape(index.link.label)}</a>` : "");
-    const choices = [...methods].sort().map((name) =>
-      `<option value="${name}"${name === selection ? " selected" : ""}>${name}</option>`).join("");
     const body = `<div class="api-ref"><div class="api-browser"><div class="api-list"${api ? ` data-app="${api.id}"` : ""}>
       <span class="sr-only api-status" role="status"></span>
       <div class="api-top"><h1 class="heading-anchor" id="api">${escape(title)}${headingCopy("api", title)}</h1>${links}</div>
@@ -122,7 +118,6 @@ export function openApiPages(options: OpenApiOptions): FibelCustomPage[] {
       <form method="get" role="search" class="api-search">
         <button type="submit" aria-label="Search">${icon("search")}</button>
         <input type="search" name="q" value="${escape(q)}" aria-label="Search operations" placeholder="Filter operations…">
-        <select name="method" aria-label="HTTP method"><option value="">All methods</option>${choices}</select>
       </form>
       ${key && !selected ? `<p role="status">Operation not found. <a href="${escape(close)}">Back to results</a></p>` : ""}
       ${results()}${selected ? "" : panel}

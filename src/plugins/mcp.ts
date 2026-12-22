@@ -2,16 +2,14 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { createMemoryRateLimiter, type RateLimiter } from "./rate-limit";
 import { z } from "zod";
-import type { FibelContext, FibelPage, FibelPlugin } from "../types";
-import { joinUrl } from "../utils";
-import {
-  addAgentSetupUi,
-  agentSetupScriptResponse,
-  hasPlugin,
-} from "./agent-setup";
+import type { FibelContext, FibelPlugin } from "../types";
+import { readDocument, searchDocuments, visiblePages } from "../documents";
+import { mcpName } from "./agent-setup";
 
 const maxRequestBytes = 64 * 1024;
 const maxDocumentChars = 80_000;
+// Above this length a page starts with its headings, so an agent can read one of them instead.
+const longDocumentChars = 20_000;
 const maxSearchResults = 8;
 const maxConcurrentRequests = 16;
 const requestsPerMinute = 240;
@@ -22,31 +20,12 @@ export type McpOptions = {
 
 export function mcpPlugin(options: McpOptions = {}): FibelPlugin {
   let activeRequests = 0;
-  let rateLimiter = options.rateLimiter;
+  const rateLimiter = options.rateLimiter ?? createMemoryRateLimiter(requestsPerMinute, 60_000);
 
   return {
     name: "mcp",
-    setup(context) {
-      const endpoint = mcpEndpoint(context);
-      const script = joinUrl(context.config.routing.basePath, context.config.routing.internalPath, "mcp.js");
-      rateLimiter ??= createMemoryRateLimiter(requestsPerMinute, 60_000);
-
-      addAgentSetupUi(context, {
-        mcp: {
-          endpoint,
-          name: serverName(context),
-        },
-        skills: hasPlugin(context, "agent-skills"),
-        script,
-      });
-    },
     routes(context) {
       return [
-        {
-          path: "/mcp.js",
-          scope: "internal",
-          handler: agentSetupScriptResponse,
-        },
         {
           path: "/mcp",
           scope: "internal",
@@ -67,7 +46,7 @@ export function mcpPlugin(options: McpOptions = {}): FibelPlugin {
 
             let limited: Awaited<ReturnType<RateLimiter["check"]>>;
             try {
-              limited = await rateLimiter!.check("public");
+              limited = await rateLimiter.check("public");
             } catch {
               return mcpError(503, -32000, "The MCP request limit could not be checked.");
             }
@@ -121,13 +100,13 @@ async function handleMcpRequest(request: Request, parsedBody: unknown, context: 
 function createMcpServer(context: FibelContext) {
   const server = new McpServer(
     {
-      name: `${serverName(context)}-documentation`,
+      name: `${mcpName(context)}-documentation`,
       version: "1.0.0",
     },
     {
       instructions:
         `${context.config.title}: ${context.config.description} ` +
-        `Search the current public documentation with search_docs, then read exact pages with read_doc. ` +
+        `Search the current public documentation with search_docs, then read exact pages with read_doc. Pass a section id from the results to read only that part. ` +
         (context.config.collections.length > 0
           ? "Use list_collections when the relevant collection is unclear. "
           : "") +
@@ -179,22 +158,25 @@ function createMcpServer(context: FibelContext) {
     async ({ query, locale, collection }) => {
       const resolvedLocale = resolveLocale(locale, context);
       const resolvedCollection = resolveCollection(collection, context);
-      const results = context.services
-        .search(query, resolvedLocale, context, resolvedCollection)
-        .slice(0, maxSearchResults);
+      const results = searchDocuments(context, {
+        query,
+        locale: resolvedLocale,
+        collection: resolvedCollection,
+        limit: maxSearchResults,
+      });
       const text =
         results.length === 0
           ? `No visible ${context.config.title} documentation matched "${query}" in ${resolvedLocale}${resolvedCollection ? ` and collection ${resolvedCollection}` : ""}.`
           : [
               `Found ${results.length} visible documentation page${results.length === 1 ? "" : "s"} in ${resolvedLocale}:`,
-              ...results.flatMap((entry) => [
+              ...results.flatMap(({ page, heading, snippet }) => [
                 "",
-                `- ${entry.title}`,
-                `  ${entry.href}`,
-                ...(entry.collectionLabel
-                  ? [`  Collection: ${entry.collectionLabel} (${entry.collection})`]
-                  : []),
-                `  ${entry.description}`,
+                `- ${page.meta.title}`,
+                `  ${page.href}`,
+                ...(page.collection ? [`  Collection: ${page.collection.label} (${page.collection.id})`] : []),
+                `  ${page.meta.description}`,
+                ...(heading ? [`  Section: ${heading.title} (${heading.id})`] : []),
+                `  Match: ${snippet}`,
               ]),
             ].join("\n");
       return { content: [{ type: "text" as const, text }] };
@@ -206,17 +188,33 @@ function createMcpServer(context: FibelContext) {
     {
       title: `Read a ${context.config.title} documentation page`,
       description:
-        "Read one visible documentation page as Markdown. Pass an exact href returned by search_docs.",
+        "Read one visible documentation page as Markdown. Pass an exact href returned by search_docs. Pass a section id to read only that heading with everything below it.",
       inputSchema: {
         href: z.string().trim().min(1).max(500),
+        section: z.string().trim().min(1).max(200).optional(),
       },
       annotations: readOnlyAnnotations,
     },
-    async ({ href }) => {
-      const page = context.pages.find((candidate) => !candidate.meta.hidden && candidate.href === href);
+    async ({ href, section }) => {
+      const page = visiblePages(context).find((candidate) => candidate.href === href);
       if (!page) throw new Error("Visible documentation page not found.");
-      const markdown = truncateDocument(page);
-      return { content: [{ type: "text" as const, text: markdown }] };
+      const document = readDocument(page, section);
+      if (!document) {
+        const ids = readDocument(page)!.headings.map(({ id }) => id).join(", ");
+        throw new Error(`Section "${section}" not found. This page has: ${ids || "no sections"}.`);
+      }
+      const { markdown, headings } = document;
+      const parts = [
+        markdown.length > maxDocumentChars
+          ? `${markdown.slice(0, maxDocumentChars)}\n\n> Document truncated after ${maxDocumentChars} characters.`
+          : markdown,
+      ];
+      if (markdown.length > longDocumentChars && headings.length > 1) {
+        parts.unshift(
+          ["This page is long. Pass one of these ids as section to read only that part:", ...headings.map(({ id, title, depth }) => `${"  ".repeat(Math.max(0, depth - 2))}- ${title} (${id})`)].join("\n"),
+        );
+      }
+      return { content: parts.map((text) => ({ type: "text" as const, text })) };
     },
   );
 
@@ -253,11 +251,6 @@ function resolveCollection(
   return input;
 }
 
-function truncateDocument(page: FibelPage) {
-  if (page.body.length <= maxDocumentChars) return page.body;
-  return `${page.body.slice(0, maxDocumentChars)}\n\n> Document truncated after ${maxDocumentChars} characters.`;
-}
-
 async function readJsonBody(request: Request): Promise<{ value: unknown } | { response: Response }> {
   const declaredLength = Number(request.headers.get("content-length"));
   if (Number.isFinite(declaredLength) && declaredLength > maxRequestBytes) {
@@ -290,19 +283,6 @@ async function readJsonBody(request: Request): Promise<{ value: unknown } | { re
   } catch {
     return { response: mcpError(400, -32700, "The request body is not valid JSON.") };
   }
-}
-
-function serverName(context: FibelContext) {
-  const title = context.config.title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-  const mount = context.config.routing.basePath.split("/").filter(Boolean).at(-1);
-  return [title || "fibel", mount].filter((part, index, items) => part && items.indexOf(part) === index).join("-");
-}
-
-function mcpEndpoint(context: FibelContext) {
-  return joinUrl(context.config.routing.basePath, context.config.routing.internalPath, "mcp");
 }
 
 function isAllowedOrigin(origin: string | null, requestUrl: URL, siteUrl?: string) {
