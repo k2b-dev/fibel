@@ -437,15 +437,18 @@ A Hono host can keep its own homepage. With `routing.basePath: "/docs"`, pass th
 
 ```ts
 import { Hono } from "hono";
-import { createFibelApp } from "@k2b/fibel";
+import { createFibelApp, robotsTxt } from "@k2b/fibel";
 import config from "./fibel.config";
 
 const fibel = await createFibelApp(config);
 const app = new Hono();
 app.get("/", (c) => c.text("Welcome"));
+app.get("/robots.txt", (c) => c.text(robotsTxt([fibel])));
 app.all("/docs/*", (c) => fibel.fetch(c.req.raw));
 export default app;
 ```
+
+Crawlers read `robots.txt` only at the root of the domain, so the host serves it for a mounted site.
 
 Several Fibel apps can be mounted in one process. Each instance then has its own navigation, search index, assistant context, MCP endpoint, HTTP API, and `llms.txt` while sharing the same header config, theme cookie, provider, rate limiters, and deployment.
 
@@ -464,7 +467,7 @@ Tagged releases publish the same image to GitHub Container Registry:
 
 ```sh
 docker run --rm -p 3000:3000 ghcr.io/k2b-dev/fibel:latest
-docker run --rm -p 3000:3000 ghcr.io/k2b-dev/fibel:v0.10.0
+docker run --rm -p 3000:3000 ghcr.io/k2b-dev/fibel:v0.11.0
 ```
 
 ## Plugins

@@ -89,7 +89,7 @@ Tagged Releases veröffentlichen das Image in der GitHub Container Registry:
 
 ```sh
 docker run --rm -p 3000:3000 ghcr.io/k2b-dev/fibel:latest
-docker run --rm -p 3000:3000 ghcr.io/k2b-dev/fibel:v0.10.0
+docker run --rm -p 3000:3000 ghcr.io/k2b-dev/fibel:v0.11.0
 ```
 
 ## In Hono mounten
@@ -116,7 +116,7 @@ export default defineFibel({
 });
 ```
 
-So erzeugt Fibel Links, interne Routen und Assets relativ zu `/docs`.
+So erzeugt Fibel Links, interne Routen und Assets relativ zu `/docs`. Für Suchmaschinen lieferst du zusätzlich [`robots.txt` im Host aus](/de/docs/seo#robots-txt-fur-eine-gemountete-website).
 
 ## Mehrere Instanzen mounten
 

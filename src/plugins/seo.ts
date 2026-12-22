@@ -1,4 +1,4 @@
-import type { FibelContext, FibelPage, FibelPlugin } from "../types";
+import type { FibelApp, FibelContext, FibelPage, FibelPlugin } from "../types";
 import { pageRoute, sameDocument } from "../collections";
 import { absoluteUrl as toAbsoluteUrl, escapeHtml, joinUrl, text } from "../utils";
 
@@ -19,10 +19,10 @@ export function seoPlugin(): FibelPlugin {
           path: "/favicon.ico",
           handler: () => faviconResponse(),
         },
-        {
-          path: "/robots.txt",
-          handler: () => text(renderRobots(context)),
-        },
+        // Crawlers only read /robots.txt at the root of the domain. A mounted site leaves it to the host.
+        ...(context.config.routing.basePath
+          ? []
+          : [{ path: "/robots.txt", handler: () => text(robotsTxt([{ context }])) }]),
         {
           path: "/sitemap.xml",
           handler: () => text(renderSitemap(context), "application/xml; charset=utf-8"),
@@ -36,12 +36,23 @@ export function seoPlugin(): FibelPlugin {
   };
 }
 
-function renderRobots(context: FibelContext) {
-  const { basePath, internalPath } = context.config.routing;
-  const disallow = [joinUrl(basePath, internalPath), ...context.config.seo.disallow.map((path) => (path.startsWith("/") ? joinUrl(basePath, path) : path))];
-  const sitemap = context.config.siteUrl ? `Sitemap: ${absoluteUrl(joinUrl(basePath, "sitemap.xml"), context)}` : "";
-  const lines = ["User-agent: *", "Allow: /", ...disallow.map((path) => `Disallow: ${path}`), sitemap].filter(Boolean);
-  return `${lines.join("\n")}\n`;
+/** The robots.txt for a domain that hosts these Fibel sites, plus the host's own paths. */
+export function robotsTxt(apps: Pick<FibelApp, "context">[], options: { disallow?: string[] } = {}) {
+  const rules = apps.flatMap(({ context }) => {
+    const { basePath, internalPath } = context.config.routing;
+    const internal = joinUrl(basePath, internalPath);
+    return [
+      `Disallow: ${internal}`,
+      // Search engines render the page, so they need its styles, scripts and icon. The longer rule wins.
+      ...["*.css", "*.js", "favicon.svg"].map((file) => `Allow: ${joinUrl(internal, file)}`),
+      ...context.config.seo.disallow.map((path) => `Disallow: ${path.startsWith("/") ? joinUrl(basePath, path) : path}`),
+    ];
+  });
+  const sitemaps = apps.flatMap(({ context }) =>
+    context.config.siteUrl ? [`Sitemap: ${absoluteUrl(joinUrl(context.config.routing.basePath, "sitemap.xml"), context)}`] : [],
+  );
+  const hostRules = (options.disallow ?? []).map((path) => `Disallow: ${path}`);
+  return `${["User-agent: *", ...rules, ...hostRules, ...sitemaps].join("\n")}\n`;
 }
 
 function renderSitemap(context: FibelContext) {
