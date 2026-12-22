@@ -2,9 +2,8 @@ import { describe, expect, test } from "bun:test";
 import type { GenerateRequest, Provider, StreamEvent } from "@k2b/nessi/ai";
 import { createMemoryRateLimiter } from "../src/plugins/rate-limit";
 import config from "./fixture-config";
-import { createFibelApp, defaultPlugins } from "../src";
+import { createFibelApp, defaultPlugins, type FibelConfig } from "../src";
 import {
-  agentSkillsPlugin,
   assistantPlugin,
   mcpPlugin,
   providerFromEnv,
@@ -452,22 +451,20 @@ describe("assistant plugin", () => {
   });
 
   test("describes only active agent integrations using the request origin and routing", async () => {
+    const withoutApi = defaultPlugins().filter(({ name }) => name !== "api");
     async function capturePrompt(
-      extraPlugins: Parameters<typeof createFibelApp>[0]["plugins"],
+      overrides: Partial<FibelConfig>,
       requestUrl = "https://docs.example.com/_fibel/assistant",
       basePath = "",
-      assistantFirst = false,
       origin = new URL(requestUrl).origin,
     ) {
       const requests: GenerateRequest[] = [];
-      const assistant = assistantPlugin({ provider: directProvider(requests) });
       const app = await createFibelApp({
         ...config,
+        ...overrides,
         siteUrl: origin,
         routing: { ...config.routing, basePath },
-        plugins: assistantFirst
-          ? [...defaultPlugins(), assistant, ...(extraPlugins ?? [])]
-          : [...defaultPlugins(), ...(extraPlugins ?? []), assistant],
+        plugins: [assistantPlugin({ provider: directProvider(requests) }), ...(overrides.plugins ?? withoutApi)],
       });
       const response = await app.fetch(
         new Request(requestUrl, {
@@ -488,54 +485,35 @@ describe("assistant plugin", () => {
       return requests[0]?.systemPrompt ?? "";
     }
 
-    const none = await capturePrompt([]);
+    const access = (prompt: string) => prompt.match(/Trusted agent access:\n([^]*?)\n\n/)?.[1]?.split("\n") ?? [];
+    const none = await capturePrompt({});
     expect(none).toContain("website_url=https://docs.example.com/");
-    expect(none).not.toContain("Trusted agent access:");
-    expect(none).not.toContain("agent_skills_install_command");
-    expect(none).not.toContain("mcp_endpoint");
+    expect(access(none)).toEqual([]);
 
-    const skills = await capturePrompt([
-      agentSkillsPlugin({ directory: "skills" }),
+    expect(access(await capturePrompt({ skills: "github.com/example/library" }))).toEqual([
+      "documentation_address=https://docs.example.com/llms.txt",
+      "agent_skills_install_command=bunx skills add github.com/example/library",
     ]);
-    expect(skills).toContain("Trusted agent access:");
-    expect(skills).toContain(
-      "agent_skills_install_command=bunx skills add https://docs.example.com",
-    );
-    expect(skills).not.toContain("mcp_endpoint");
-    expect(skills).not.toContain("agent_setup_recommendation");
-
-    const mcp = await capturePrompt([mcpPlugin()]);
-    expect(mcp).toContain("Trusted agent access:");
-    expect(mcp).toContain(
+    expect(access(await capturePrompt({ plugins: [...withoutApi, mcpPlugin()] }))).toEqual([
+      "documentation_address=https://docs.example.com/llms.txt",
       "mcp_endpoint=https://docs.example.com/_fibel/mcp",
-    );
-    expect(mcp).toContain(
       "mcp_access=public read-only documentation search and reading without authentication",
-    );
-    expect(mcp).not.toContain("agent_skills_install_command");
-    expect(mcp).not.toContain("agent_setup_recommendation");
+    ]);
 
-    const both = await capturePrompt(
-      [
-        agentSkillsPlugin({ directory: "skills" }),
-        mcpPlugin(),
-      ],
+    const mounted = await capturePrompt(
+      { plugins: defaultPlugins() },
       "http://fibel.internal/docs/_fibel/assistant",
       "/docs",
-      true,
       "https://docs.example.com",
     );
-    expect(both).toContain(
-      "agent_skills_install_command=bunx skills add https://docs.example.com",
-    );
-    expect(both).toContain(
-      "mcp_endpoint=https://docs.example.com/docs/_fibel/mcp",
-    );
-    expect(both).toContain("website_url=https://docs.example.com/docs");
-    expect(both).not.toContain("website_url=http://fibel.internal");
-    expect(both).toContain(
-      "agent_setup_recommendation=Install the skill for compact workflow guidance and connect MCP for exact current documentation.",
-    );
+    expect(access(mounted)).toEqual([
+      "documentation_address=https://docs.example.com/docs/llms.txt",
+      "http_api=https://docs.example.com/docs/api",
+      "http_api_description=https://docs.example.com/docs/api/openapi.json",
+      "http_api_access=public read-only documentation search and reading without authentication or setup",
+    ]);
+    expect(mounted).toContain("website_url=https://docs.example.com/docs");
+    expect(mounted).not.toContain("fibel.internal");
   });
 
   test("builds operator guidance from a synchronous request context", async () => {

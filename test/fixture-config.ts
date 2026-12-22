@@ -1,6 +1,5 @@
 import siteConfig from "../fibel.config";
 import { defaultPlugins, type FibelConfig } from "../src";
-import { agentSkillsPlugin } from "../src/plugins";
 
 const config = {
   ...siteConfig,
@@ -9,7 +8,8 @@ const config = {
   defaultCollection: undefined,
   header: undefined,
   pages: undefined,
-  plugins: [...defaultPlugins(), agentSkillsPlugin({ directory: "skills" })],
+  plugins: defaultPlugins(),
+  skills: undefined,
 } satisfies FibelConfig;
 
 export default config;

@@ -253,8 +253,23 @@ input?.addEventListener("keydown", (event) => {
   }
 });
 
+const agents = document.querySelector("[data-agents-dialog]");
+if (agents) {
+  const fill = (code, template) => {
+    code.textContent = template.replace("{origin}", window.location.origin);
+  };
+  agents.querySelectorAll("[data-template]").forEach((code) => fill(code, code.dataset.template));
+  agents.addEventListener("change", (event) => {
+    fill(agents.querySelector("[data-mcp-command]"), event.target.value);
+  });
+  agents.addEventListener("click", (event) => {
+    if (event.target === agents) agents.close();
+  });
+  document.querySelector("[data-agents-open]")?.addEventListener("click", () => agents.showModal());
+}
+
 document.addEventListener("click", async (event) => {
-  const button = event.target?.closest?.("[data-copy-code], [data-copy-page], [data-copy-markdown], [data-copy-heading]");
+  const button = event.target?.closest?.("[data-copy-text], [data-copy-code], [data-copy-page], [data-copy-markdown], [data-copy-heading]");
   if (!button) return;
 
   event.preventDefault();
@@ -262,10 +277,12 @@ document.addEventListener("click", async (event) => {
   const text = copyValueForButton(button);
   const icon = button.querySelector(".code-copy-icon, .copy-feedback-icon, .heading-copy-icon");
   const old = icon?.innerHTML;
+  const status = button.closest("dialog")?.querySelector("[role=status]");
 
   try {
     await copyText(text);
     button.setAttribute("data-copied", "true");
+    if (status) status.textContent = button.dataset.copiedLabel;
     if (icon) icon.innerHTML = '<svg viewBox="0 0 24 24" class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m20 6-11 11-5-5"/></svg>';
     window.setTimeout(() => {
       button.removeAttribute("data-copied");
@@ -273,11 +290,17 @@ document.addEventListener("click", async (event) => {
     }, 1200);
   } catch {
     button.setAttribute("data-copy-error", "true");
+    if (status) {
+      status.textContent = button.dataset.errorLabel;
+      document.getSelection()?.selectAllChildren(button.previousElementSibling);
+    }
     window.setTimeout(() => button.removeAttribute("data-copy-error"), 1200);
   }
 });
 
 function copyValueForButton(button) {
+  if (button.hasAttribute("data-copy-text")) return button.previousElementSibling.textContent;
+
   const encoded = button.getAttribute("data-copy-code");
   if (encoded) return decodeBase64Utf8(encoded);
 
@@ -344,7 +367,8 @@ function copyWithTextarea(text) {
   textarea.style.inset = "0 auto auto 0";
   textarea.style.opacity = "0";
   textarea.style.pointerEvents = "none";
-  document.body.append(textarea);
+  // Everything outside an open modal dialog is inert and cannot be selected.
+  (activeElement?.closest("dialog[open]") ?? document.body).append(textarea);
   textarea.focus();
   textarea.select();
   textarea.setSelectionRange(0, textarea.value.length);

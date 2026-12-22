@@ -1,5 +1,5 @@
 import { assetsPlugin } from "./assets";
-import { agentSkillsPlugin } from "./agent-skills";
+import { apiPlugin } from "./api";
 import { assistantPlugin } from "./assistant";
 import { blogPlugin } from "./blog";
 import { i18nPlugin } from "./i18n";
@@ -15,7 +15,8 @@ import { themePlugin } from "./theme";
 import type { FibelPlugin } from "../types";
 
 export { providerFromEnv } from "./assistant-provider";
-export { agentSkillsPlugin, assistantPlugin, assetsPlugin, blogPlugin, i18nPlugin, imprintPlugin, layoutPlugin, llmsPlugin, markdownPlugin, mcpPlugin, poweredByPlugin, searchPlugin, seoPlugin, themePlugin };
+export { apiDocument } from "./api";
+export { apiPlugin, assistantPlugin, assetsPlugin, blogPlugin, i18nPlugin, imprintPlugin, layoutPlugin, llmsPlugin, markdownPlugin, mcpPlugin, poweredByPlugin, searchPlugin, seoPlugin, themePlugin };
 export type {
   AssistantLimits,
   AssistantOptions,
@@ -24,7 +25,7 @@ export type {
   AssistantSystemPromptContext,
   AssistantUsageEvent,
 } from "./assistant";
-export type { AgentSkillsOptions } from "./agent-skills";
+export type { ApiExample, ApiOptions } from "./api";
 export type { BlogOptions } from "./blog";
 export type { AssistantProviderEnv, AssistantProviderName } from "./assistant-provider";
 export type { ImprintOptions } from "./imprint";
@@ -33,5 +34,5 @@ export type { RateLimiter, RateLimitResult } from "./rate-limit";
 export type { McpOptions } from "./mcp";
 
 export function defaultPlugins(options: { layout?: LayoutOptions } = {}): FibelPlugin[] {
-  return [markdownPlugin(), themePlugin(), i18nPlugin(), seoPlugin(), llmsPlugin(), assetsPlugin(), searchPlugin(), poweredByPlugin(), layoutPlugin(options.layout)];
+  return [markdownPlugin(), themePlugin(), i18nPlugin(), seoPlugin(), llmsPlugin(), assetsPlugin(), searchPlugin(), apiPlugin(), poweredByPlugin(), layoutPlugin(options.layout)];
 }

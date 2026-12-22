@@ -6,7 +6,7 @@ order: 2
 navIcon: icon icon-settings
 description: Konfiguriere Content-Ordner, Routen, Locales, Assets, Header, eigene Seiten, Frontmatter, Theme und Plugins.
 tags: [config, referenz]
-updated: 2026-12-13
+updated: 2026-12-22
 ---
 
 # Konfiguration
@@ -177,7 +177,7 @@ export default defineFibel({
 });
 ```
 
-`title` ist die gemeinsame Marke und bleibt unabhängig vom Instanztitel für Metadaten und Assistent. `homeHref` und der `href` eines Links akzeptieren einen String oder eine synchrone Funktion mit `locale`, `pathname`, `basePath` und der optionalen Collection-ID `collection`. `activeWhen` markiert den exakten Präfix und seine Unterpfade als aktiv. Auch hier ist eine Funktion mit demselben Kontext möglich.
+`title` ist die gemeinsame Marke und bleibt unabhängig vom Instanztitel für Metadaten und Assistent. `homeHref` und der `href` eines Links akzeptieren einen String oder eine synchrone Funktion mit `locale`, `pathname`, `basePath` und der optionalen Collection-ID `collection`. `activeWhen` markiert den exakten Präfix und seine Unterpfade als aktiv. Passen mehrere Links, gewinnt der längste Präfix. Auch hier ist eine Funktion mit demselben Kontext möglich.
 
 `search`, `themeToggle` und `mobileNavigation` sind standardmäßig `true` und lassen sich einzeln deaktivieren. `headerLinks` bleibt die kürzere locale-relative API für Links innerhalb einer einzelnen Fibel-Instanz.
 
@@ -247,6 +247,29 @@ Eigene Seiten können dieselbe Farbe über `var(--fibel-accent)` verwenden.
 `pages` registriert von einer Anwendung gerenderte Routen neben Markdown-Dateien. Die Seitenmetadaten folgen denselben Regeln für Navigation, Suche, SEO und Sichtbarkeit. Optionales `context` liefert das Markdown für rohe Routen, Suche und Assistent. Im Collection-Modus wählt `collection` den zugehörigen Bereich; ohne Angabe gilt `defaultCollection`.
 
 Der [Guide für eigene Seiten](/de/docs/custom-pages) beschreibt den vollständigen Renderer-Vertrag, gemeinsamen und lokalisierten Kontext, Solid-SSR-Integration und mehrere Instanzen.
+
+## Agent Skill
+
+Ein Skill bringt einem Coding-Agenten bei, mit deinem Produkt zu arbeiten. Er liegt im Ordner `skills/` deines Repositorys, je Skill ein Ordner mit einer `SKILL.md`. In der Konfiguration nennst du das Repository:
+
+```ts
+export default defineFibel({
+  title: "Product Docs",
+  skills: "github.com/example/product",
+});
+```
+
+Fibel zeigt `bunx skills add github.com/example/product` im Dialog **Agenten** und in `llms.txt`. Auch der Assistent kennt den Befehl. Die [Skills-CLI](https://github.com/vercel-labs/skills) installiert die Dateien aus dem Repository. Fibel liefert sie nicht selbst aus.
+
+### Von 0.9 auf 0.10 umstellen
+
+Version 0.10 entfernt `agentSkillsPlugin()` und die Routen unter `/.well-known/agent-skills/`.
+
+1. Verschiebe deine Skill-Ordner nach `skills/` im Repository.
+2. Entferne `agentSkillsPlugin()` aus `plugins` und trage das Repository unter `skills` ein.
+3. Entferne im Host die Route für `/.well-known/agent-skills/*`, falls du sie angelegt hast.
+
+Installierte Skills funktionieren weiter. Für Aktualisierungen installierst du sie einmal neu aus dem Repository.
 
 ## Plugin-Liste
 

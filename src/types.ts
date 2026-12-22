@@ -161,6 +161,8 @@ export type FibelConfig = {
   footerLinks?: NavLink[];
   pages?: FibelCustomPage[];
   plugins?: FibelPlugin[];
+  /** Repository with the agent skills of this product, for example "github.com/k2b-dev/fibel". */
+  skills?: string;
 };
 
 export type ResolvedFibelConfig = Required<
@@ -180,6 +182,7 @@ export type ResolvedFibelConfig = Required<
   footerLinks: NavLink[];
   pages: FibelCustomPage[];
   plugins: FibelPlugin[];
+  skills?: string;
 };
 
 export type PageMeta = SidebarFields & {

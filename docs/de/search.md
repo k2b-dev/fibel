@@ -6,7 +6,7 @@ order: 30
 navIcon: icon icon-search
 description: Das Search-Plugin baut einen Suchindex aus Markdown-Inhalten und stellt einen Endpunkt für die Spotlight-Suche bereit.
 tags: [suche, spotlight, plugin]
-updated: 2026-06-09
+updated: 2026-12-22
 ---
 
 # Suche
@@ -38,9 +38,14 @@ Der Index enthält:
 - Seitentitel.
 - Seitenbeschreibung.
 - Sidebar-Bereich.
-- Markdown-Text der Seite.
+- Überschriften der Seite.
+- Markdown-Text der Seite, einschließlich Code.
 
 Bei eigenen Seiten wird optionales `content`-Markdown statt des gerenderten Komponenten-HTML indexiert. Bei konfigurierten Collections enthalten Sucheinträge zusätzlich deren ID und Label.
+
+Seiten werden nach den Wörtern sortiert, die sie enthalten. Seltene Wörter zählen mehr als häufige. Wörter in Titel und Überschriften zählen mehr als Wörter im Text. Passt kein Wort, sucht Fibel einen ähnlich geschriebenen Titel.
+
+Dieser Endpunkt gehört zum Suchdialog. Für eigene Programme gibt es die [HTTP-API](/de/docs/http-api). Sie liefert auch den passenden Abschnitt und einen Textausschnitt.
 
 Die Suche ist locale-bewusst. Eine deutsche Anfrage durchsucht deutsche Seiten. Eine englische Anfrage durchsucht englische Seiten.
 

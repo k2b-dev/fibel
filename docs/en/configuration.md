@@ -6,7 +6,7 @@ order: 2
 navIcon: icon icon-settings
 description: Configure content folders, routes, locales, assets, headers, custom pages, frontmatter, theme, and plugins.
 tags: [config, reference]
-updated: 2026-12-13
+updated: 2026-12-22
 ---
 
 # Configuration
@@ -188,7 +188,7 @@ export default defineFibel({
 });
 ```
 
-`title` is the shared brand and stays independent from the instance title used by metadata and the assistant. `homeHref` and link `href` values accept either a string or a synchronous function receiving `locale`, `pathname`, `basePath`, and the optional `collection` ID. `activeWhen` marks a link active for the exact prefix and its descendants. It can also be a function of the same context.
+`title` is the shared brand and stays independent from the instance title used by metadata and the assistant. `homeHref` and link `href` values accept either a string or a synchronous function receiving `locale`, `pathname`, `basePath`, and the optional `collection` ID. `activeWhen` marks a link active for the exact prefix and its descendants. When several links match, the longest prefix wins. It can also be a function of the same context.
 
 `search`, `themeToggle`, and `mobileNavigation` default to `true` and can be disabled individually. `headerLinks` remains the shorter locale-relative API for links inside a single Fibel instance.
 
@@ -255,6 +255,29 @@ The same color is available in custom pages as `var(--fibel-accent)`.
 `pages` registers application-rendered routes alongside Markdown files. Page metadata follows the same navigation, search, SEO, and visibility rules. Optional `context` supplies the Markdown returned by raw routes and read by search and the assistant. In collection mode, `collection` selects the owning collection and otherwise falls back to `defaultCollection`.
 
 The [custom pages guide](/en/docs/custom-pages) documents the complete renderer contract, shared and localized context, Solid SSR integration, and multiple instances.
+
+## Agent skill
+
+A skill teaches a coding agent how to work with your product. Keep it in the `skills/` folder of your repository, one folder with a `SKILL.md` per skill. Then name the repository:
+
+```ts
+export default defineFibel({
+  title: "Product Docs",
+  skills: "github.com/example/product",
+});
+```
+
+Fibel shows `bunx skills add github.com/example/product` in the **Agents** dialog, in `llms.txt`, and to the assistant. The [skills CLI](https://github.com/vercel-labs/skills) installs the files from the repository. Fibel does not serve them.
+
+### Move from 0.9 to 0.10
+
+Version 0.10 removes `agentSkillsPlugin()` and the routes below `/.well-known/agent-skills/`.
+
+1. Move your skill folders to `skills/` in the repository.
+2. Remove `agentSkillsPlugin()` from `plugins` and set `skills` to the repository.
+3. Remove the route for `/.well-known/agent-skills/*` from the host, if you added one.
+
+Installed skills keep working. To receive updates, install them once from the repository.
 
 ## Plugin list
 
