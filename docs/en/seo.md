@@ -89,7 +89,7 @@ Fibel does not declare a `SearchAction`. That markup promises crawlers a URL tha
 /en/llms-full.txt      every page of a locale in one file
 ```
 
-The index follows the `llms.txt` convention: a title, a short summary, then the pages grouped by sidebar section. Each entry links to the raw Markdown route with its description, so a model can fetch exactly the page it needs. `llms-full.txt` inlines the Markdown of every page for tools that prefer one request.
+The index follows the `llms.txt` convention: a title and a short summary first. Then it says how to search and read by HTTP, names the MCP endpoint and the skill command if the site has them, and lists the pages grouped by sidebar section. Each entry links to the raw Markdown route with its description, so a model can fetch exactly the page it needs. `llms-full.txt` inlines the Markdown of every page for tools that prefer one request.
 
 Hidden pages are excluded from both.
 

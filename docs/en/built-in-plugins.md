@@ -4,9 +4,9 @@ navTitle: Overview
 section: Built-in plugins
 order: 25
 navIcon: icon icon-puzzle
-description: Fibel ships with default plugins for Markdown, themes, i18n, SEO, assets, search, attribution, and layout, plus optional assistant, MCP, and Agent Skills integrations.
+description: Fibel ships with default plugins for Markdown, themes, i18n, SEO, assets, search, attribution, layout, and the HTTP API, plus an optional assistant, MCP endpoint, and blog.
 tags: [plugins, built-in]
-updated: 2026-07-29
+updated: 2026-12-22
 ---
 
 # Built-in plugins
@@ -30,8 +30,9 @@ The default set includes:
 - `llmsPlugin`: serves `llms.txt` and `llms-full.txt` so language models can discover and read the documentation. See [SEO](/en/docs/seo).
 - `assetsPlugin`: serves files from the configured assets folder.
 - `searchPlugin`: builds the search index and exposes the search endpoint. See [Search](/en/docs/search).
+- `apiPlugin`: lets agents and scripts search and read visible pages by HTTP. See [HTTP API](/en/docs/http-api).
 - `poweredByPlugin`: adds the `Powered by fibel.dev` attribution to the footer.
-- `layoutPlugin`: renders navigation, page layout, page actions, footer, search dialog, and client script. `layoutPlugin({ header: false })` removes only the built-in header.
+- `layoutPlugin`: renders navigation, page layout, page actions, footer, search and agent dialogs, and client script. `layoutPlugin({ header: false })` removes only the built-in header.
 
 ## Optional plugins
 
@@ -39,15 +40,9 @@ Fibel ships plugins that are not part of the default set because they need confi
 
 `assistantPlugin` adds a bounded documentation chat powered by `@k2b/nessi`. It uses in-memory rate limits by default and keeps provider credentials on the server. See [Documentation assistant](/en/docs/assistant).
 
-`mcpPlugin` exposes visible documentation to coding agents through a public,
-read-only Streamable HTTP endpoint. By itself it adds an **MCP** setup item to
-the footer. See [MCP for coding agents](/en/docs/mcp).
-
-`agentSkillsPlugin` publishes self-contained Agent Skills from a configured
-directory at the origin-level well-known endpoint and adds an **Agents** setup
-item for the Vercel Skills CLI. When MCP is active, one **Agents** dialog
-contains both setup methods. See
-[Agent Skills discovery](/en/docs/agent-skills).
+`mcpPlugin` gives coding agents the same search and pages as tools, through a public,
+read-only Streamable HTTP endpoint. The **Agents** dialog in the footer shows
+how to connect it. See [MCP for coding agents](/en/docs/mcp).
 
 `blogPlugin({ collection: "blog" })` turns one Markdown collection into a
 date-sorted editorial feed with year navigation. Posts remain normal Fibel
@@ -105,10 +100,16 @@ export default defineFibel({
 
 Fibel does not add omitted plugins automatically. A custom list should include every capability the website needs.
 
-To remove the default footer attribution, use a plugin list without `poweredByPlugin`.
+To switch off one default plugin, filter it out by name:
+
+```ts
+const plugins = defaultPlugins().filter(({ name }) => name !== "powered-by");
+```
+
+The name is `api` for the HTTP API and `powered-by` for the footer attribution.
 
 ## Routes and ownership
 
-Several built-in plugins own routes. The search plugin owns the search endpoint. The layout plugin serves the client script. The SEO plugin serves SEO files. The assets plugin serves public files.
+Several built-in plugins own routes. The search plugin owns the search endpoint. The API plugin owns five routes below `/api`. The layout plugin serves the client script. The SEO plugin serves SEO files. The assets plugin serves public files.
 
 Custom plugins should choose route paths explicitly. This prevents collisions and keeps documentation predictable under a base path.

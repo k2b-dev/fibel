@@ -26,17 +26,13 @@ Fibel moved from `@valentinkolb/fibel` to `@k2b/fibel` in `v0.2.0`. Replace root
 
 ## Agent skill
 
-Fibel publishes one English Agent Skill for documentation work. Install it
-directly from the documentation website with the
-[open-source Vercel Skills CLI](https://github.com/vercel-labs/skills):
+If a coding agent works on your documentation, install the Fibel skill for it with the [skills CLI](https://github.com/vercel-labs/skills):
 
 ```sh
-bunx skills add https://fibel.dev
+bunx skills add github.com/k2b-dev/fibel
 ```
 
-The concise skill gives agents the stable Fibel workflow and tells them to use
-the public MCP server for exact current API details. It answers in the user's
-language without maintaining translated copies of the skill.
+The skill explains how to set up and write a Fibel site and looks up current details on [fibel.dev](https://fibel.dev).
 
 When working from this repository:
 
@@ -64,8 +60,8 @@ bun run src/cli.ts dev --port 5173
 - SEO routes for `robots.txt`, `sitemap.xml`, `favicon.ico`, and `favicon.svg`
 - Language alternates, social cards, and structured data on every page
 - `llms.txt` and `llms-full.txt` routes for language models
+- A read-only HTTP API for agents and scripts that search and read pages
 - An optional public MCP endpoint for coding agents
-- Optional origin-level Agent Skills discovery from a local directory
 - A Tailwind-based default theme
 - A small plugin API for replacing or extending built-in behavior
 
@@ -361,13 +357,23 @@ Fibel publishes an `llms.txt` index next to the raw Markdown routes.
 /en/llms-full.txt      every page of a locale in one file
 ```
 
-The index lists each page grouped by sidebar section and links to the raw `.md` route with its description. Hidden pages are excluded.
+The index starts with the addresses for searching and reading by HTTP. Then it lists each page grouped by sidebar section and links to the raw `.md` route with its description. Hidden pages are excluded.
+
+## HTTP API
+
+Agents and scripts search and read visible pages with plain GET requests. No key or setup is needed:
+
+```sh
+curl "https://fibel.dev/api/search?q=rate%20limit"
+curl "https://fibel.dev/api/pages/en/docs/mcp?section=available-tools"
+curl -H "Accept: text/markdown" "https://fibel.dev/api/pages/en/docs/mcp"
+```
+
+`apiPlugin()` is part of `defaultPlugins()`. The routes live below `routing.basePath`, and `/api/openapi.json` describes them. The [HTTP API guide](https://fibel.dev/en/docs/http-api) covers sections, limits, and how to turn it off.
 
 ## MCP for coding agents
 
-The optional MCP plugin exposes the same visible Markdown knowledge to coding
-agents through two read-only tools. It runs inside the existing Fetch app and
-adds an **MCP** setup item to the default footer.
+The optional MCP plugin offers the same search and pages as tools. It runs inside the existing Fetch app. The **Agents** dialog in the footer shows how to connect it.
 
 ```ts
 import { defaultPlugins, defineFibel } from "@k2b/fibel";
@@ -381,44 +387,24 @@ export default defineFibel({
 
 The endpoint is `${basePath}${internalPath}/mcp`, for example `/docs/_fibel/mcp`. It has no authentication and is intended for public documentation. Multiple Fibel instances remain separate MCP servers, so `/docs` and `/ui` keep independent search scopes. The [MCP guide](https://fibel.dev/en/docs/mcp) covers setup, limits, and shared rate limiting.
 
-## Agent Skills discovery
+## Agent skills of your product
 
-The optional Agent Skills plugin publishes self-contained skills from one
-directory through the standard origin-level well-known endpoint:
+Keep skills for your product in the `skills/` folder of its repository and name the repository:
 
 ```ts
-import { defaultPlugins, defineFibel } from "@k2b/fibel";
-import { agentSkillsPlugin } from "@k2b/fibel/plugins";
-
 export default defineFibel({
   title: "Product Docs",
-  plugins: [
-    ...defaultPlugins(),
-    agentSkillsPlugin({ directory: "skills" }),
-  ],
+  skills: "github.com/example/product",
 });
 ```
 
-Each immediate child such as `skills/product-docs/SKILL.md` becomes one
-discoverable skill. The directory name must match its frontmatter `name`.
-Supporting files are not accepted in this initial `skill-md` implementation.
+The **Agents** dialog, `llms.txt`, and the assistant then show `bunx skills add github.com/example/product`.
 
-With the default layout, Agent Skills adds an **Agents** footer item with the
-Vercel Skills CLI installation command. When MCP is active too, the same dialog
-contains the Skills installation plus the Codex, Claude Code, OpenCode, and
-Other MCP setup. The skill provides compact workflow guidance; MCP supplies exact
-current documentation.
-
-Discovery is served at `/.well-known/agent-skills/index.json` regardless of
-`routing.basePath`. A standalone Fibel server receives that route
-automatically. A host that mounts Fibel below `/docs` must additionally forward
-`/.well-known/agent-skills/*` to the same `fibel.fetch` handler. Only one Fibel
-instance should own that origin route. See the
-[Agent Skills guide](https://fibel.dev/en/docs/agent-skills).
+Version 0.10 removes `agentSkillsPlugin()`. Move the skill folders to `skills/`, replace the plugin with `skills`, and remove a host route for `/.well-known/agent-skills/*`. Installed skills keep working and update from the repository after one new install.
 
 ## Search
 
-Fibel builds a search index from page title, description, section, and Markdown body. The default theme includes a spotlight search dialog that opens with `/` or `Mod+K`.
+Fibel builds a search index from page title, description, headings, section, and Markdown body. The default theme includes a spotlight search dialog that opens with `/` or `Mod+K`.
 
 Search is server-side by default. The browser sends the query to the internal search endpoint and renders the result list without a full page reload.
 
@@ -461,7 +447,7 @@ app.all("/docs/*", (c) => fibel.fetch(c.req.raw));
 export default app;
 ```
 
-Several Fibel apps can be mounted in one process. Each instance then has its own navigation, search index, assistant context, MCP endpoint, and path-scoped discovery routes while sharing the same header config, theme cookie, provider, rate limiters, and deployment. Origin-level Agent Skills discovery has one explicit owner per domain.
+Several Fibel apps can be mounted in one process. Each instance then has its own navigation, search index, assistant context, MCP endpoint, HTTP API, and `llms.txt` while sharing the same header config, theme cookie, provider, rate limiters, and deployment.
 
 ## Docker
 
@@ -508,7 +494,7 @@ export default defineFibel({
 });
 ```
 
-The built-in plugin set includes Markdown rendering, theme handling, i18n checks, SEO metadata and routes, `llms.txt` routes, asset routes, search, powered-by attribution, and layout rendering. Individual plugins are exported from `@k2b/fibel/plugins`.
+The built-in plugin set includes Markdown rendering, theme handling, i18n checks, SEO metadata and routes, `llms.txt` routes, asset routes, search, the HTTP API, powered-by attribution, and layout rendering. Individual plugins are exported from `@k2b/fibel/plugins`.
 
 ### Documentation assistant
 

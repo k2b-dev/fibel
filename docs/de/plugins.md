@@ -117,7 +117,7 @@ export function docsManifestPlugin(): FibelPlugin {
 }
 ```
 
-Ein `path`, der auf `/*` endet, wird als Präfix statt exakt abgeglichen. Das Assets-Plugin liefert damit ein ganzes Verzeichnis aus. Mit `scope: "internal"` ist eine Route nur unter `routing.internalPath` erreichbar, mit `scope: "public"` nur unter dem öffentlichen Pfad. `scope: "origin"` prüft den Request-Pfad, bevor `routing.basePath` entfernt wird, und ist für domain-weite Protokolle wie Agent-Skills-Discovery vorgesehen. Routen ohne Scope behalten das bestehende Verhalten und passen auf öffentliche und interne Pfade, niemals jedoch auf Origin-Pfade.
+Ein `path`, der auf `/*` endet, wird als Präfix statt exakt abgeglichen. Das Assets-Plugin liefert damit ein ganzes Verzeichnis aus. Mit `scope: "internal"` ist eine Route nur unter `routing.internalPath` erreichbar, mit `scope: "public"` nur unter dem öffentlichen Pfad. `scope: "origin"` prüft den Request-Pfad, bevor `routing.basePath` entfernt wird, und ist für Adressen gedacht, die ein Standard für die ganze Domain festlegt, etwa `/.well-known/security.txt`. Routen ohne Scope behalten das bestehende Verhalten und passen auf öffentliche und interne Pfade, niemals jedoch auf Origin-Pfade.
 
 Eine Origin-Route funktioniert automatisch, wenn Fibel den vollständigen
 Fetch-Handler besitzt. Ein Host, der Fibel unter einem Subrouter einbindet,

@@ -6,7 +6,7 @@ order: 29
 navIcon: icon icon-robot
 description: Stellt sichtbare Fibel-Dokumentation über einen öffentlichen, schreibgeschützten MCP-Endpunkt für Coding-Agenten bereit.
 tags: [mcp, coding-agenten, plugin]
-updated: 2026-07-29
+updated: 2026-12-22
 ---
 
 # MCP für Coding-Agenten
@@ -32,31 +32,20 @@ export default defineFibel({
 
 Mit dem Standard-Routing liegt der Streamable-HTTP-Endpunkt unter `/_fibel/mcp`. Eine unter `/docs` eingebundene Website stellt ihn unter `/docs/_fibel/mcp` bereit.
 
-Bei vorhandenem Standard-Layout ergänzt das Plugin außerdem den Eintrag
-**MCP** im Footer. Er öffnet Einrichtungsinformationen und eine absolute
-Endpunkt-URL, die aus dem aktuellen Browser-Origin und dem Fibel-Routing
-entsteht.
+Der Dialog **Agenten** im Footer zeigt dann den Endpunkt und den Befehl für Codex, Claude Code und OpenCode. Auch `llms.txt` nennt den Endpunkt.
 
-Ist in derselben Instanz zusätzlich `agentSkillsPlugin()` aktiv, heißt der
-Footer-Eintrag **Agents**. Ein gemeinsamer Dialog verbindet dann einen
-**Skills**-Tab mit der MCP-Einrichtung für Codex, Claude Code, OpenCode und
-andere Clients. Der installierte Skill liefert kompakte Arbeitsanweisungen; MCP
-stellt die exakte aktuelle Dokumentation bereit. Die Reihenfolge der Plugins
-ändert diese Zusammensetzung nicht.
-
-Ein zusätzlicher Wert für die Anwendungs-URL ist nicht erforderlich. `siteUrl`
-bleibt die kanonische öffentliche URL für SEO- und Discovery-Ausgaben.
+Agenten, die nur gelegentlich etwas nachschlagen, brauchen keine MCP-Verbindung. Sie können die [HTTP-API](/de/docs/http-api) verwenden. Sie liefert dieselben Ergebnisse.
 
 ## Verfügbare Tools
 
 Jeder Server stellt bereit:
 
-- `search_docs({ query, locale?, collection? })` durchsucht sichtbare Seiten. Ohne Locale gilt `defaultLocale`; ohne Collection gilt die gesamte Instanz.
-- `read_doc({ href })` liefert den Markdown-Inhalt einer exakten sichtbaren Seite aus dem Suchergebnis.
+- `search_docs({ query, locale?, collection? })` findet sichtbare Seiten. Jeder Treffer nennt den passendsten Abschnitt und zeigt den Text um die Fundstelle. Ohne `locale` gilt die Standardsprache, ohne `collection` die gesamte Website.
+- `read_doc({ href, section? })` liefert das Markdown einer Seite aus dem Suchergebnis. Mit der ID eines Abschnitts liefert das Tool nur diese Überschrift und alles darunter. Bei mehr als 20.000 Zeichen steht die Liste der Abschnitts-IDs am Anfang.
 
 Bei konfigurierten Collections ergänzt der Server `list_collections()`. Das Tool liefert ID, Label und Beschreibung jeder Collection, damit ein Agent vor der Suche einen Scope wählen kann.
 
-Die Tools verwenden die vorhandene Fibel-Suche und den Seiteninhalt. Markdown-Dateien und das explizite `content`-Markdown von [Custom Pages](/de/docs/custom-pages) stehen damit zur Verfügung, ohne gerendertes HTML zu indexieren.
+Die Tools und die HTTP-API verwenden dieselbe Suche und dieselben Seiten. Markdown-Dateien und das explizite `content`-Markdown von [Custom Pages](/de/docs/custom-pages) stehen damit zur Verfügung, ohne gerendertes HTML zu indexieren.
 
 Seiten mit `hidden: true` sind ausgeschlossen. Der Endpunkt kann keine beliebigen Dateien oder Pfade lesen.
 
@@ -64,13 +53,7 @@ Seiten mit `hidden: true` sind ausgeschlossen. Der Endpunkt kann keine beliebige
 
 Die angezeigte URL wird im Coding-Agent als entfernter Streamable-HTTP-MCP-Server eingetragen. Ein Name wie `product-docs` beschreibt den Dokumentationsbereich. Authentifizierungs-Header sind nicht erforderlich.
 
-Nach der Verbindung kann der Agent `search_docs` und `read_doc` erkennen und bei Fragen mit Dokumentationsbezug aufrufen. Da sich die Konfigurationsformate der Clients unterscheiden, zeigt der Footer-Dialog den Endpunkt statt einer clientspezifischen Konfigurationsdatei.
-
-Ein vorhandener **Skills**-Tab installiert den von der Website
-veröffentlichten Skill mit der
-[Vercel Skills CLI](https://github.com/vercel-labs/skills). Die zusätzliche
-MCP-Verbindung ist empfehlenswert: Der Skill beschreibt den Arbeitsablauf, MCP
-ruft die aktuelle Dokumentation ab.
+Nach der Verbindung kann der Agent `search_docs` und `read_doc` erkennen und bei Fragen mit Dokumentationsbezug aufrufen. Für Clients ohne eigenen Befehl im Dialog wählst du **Andere** und kopierst den Endpunkt.
 
 ## Collections oder mehrere Fibel-Instanzen
 

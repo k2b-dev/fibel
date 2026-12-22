@@ -143,7 +143,7 @@ Configure separate session and global counters in your shared limiters. Provide 
 
 `systemPrompt` is trusted operator guidance. Keep a short product brief and stable product rules there, not the full documentation. Fibel also supplies the resolved site description, current collection, and current page description as trusted overview context. The assistant can answer simple identity, high-level capability, collection, and current-page overview questions from this context without a tool call.
 
-Active agent integrations are included automatically. When `agentSkillsPlugin()` is active, the trusted context contains the Skills CLI command for the current request origin. When `mcpPlugin()` is active, it contains the resolved public, read-only MCP endpoint and its no-authentication contract. With both plugins, the assistant also knows that the skill provides compact workflow guidance while MCP supplies exact current documentation. Omitted plugins are not mentioned, and no additional configuration or opt-out is needed.
+The assistant can tell readers how to connect their own agent. Its trusted context contains the address of `llms.txt`, the [HTTP API](/en/docs/http-api), the MCP endpoint, and the command from [`skills`](/en/docs/configuration#agent-skill). It mentions only what is switched on.
 
 For questions not covered by trusted context, the assistant searches visible documentation. It can answer from the bounded result snippets when they are sufficient and reads one exact result when more detail is required.
 

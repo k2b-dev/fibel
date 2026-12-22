@@ -4,9 +4,9 @@ navTitle: Überblick
 section: Integrierte Plugins
 order: 25
 navIcon: icon icon-puzzle
-description: Fibel liefert Standard-Plugins für Markdown, Theme, i18n, SEO, Assets, Suche, Attribution und Layout sowie optionale Assistant-, MCP- und Agent-Skills-Integrationen.
+description: Fibel liefert Standard-Plugins für Markdown, Theme, i18n, SEO, Assets, Suche, Attribution, Layout und die HTTP-API. Assistent, MCP-Endpunkt und Blog lassen sich dazuschalten.
 tags: [plugins, integriert]
-updated: 2026-07-29
+updated: 2026-12-22
 ---
 
 # Integrierte Plugins
@@ -30,8 +30,9 @@ Das Standard-Set enthält:
 - `llmsPlugin`: liefert `llms.txt` und `llms-full.txt`, damit Sprachmodelle die Dokumentation finden und lesen können. Siehe [SEO](/de/docs/seo).
 - `assetsPlugin`: liefert Dateien aus dem konfigurierten Assets-Ordner.
 - `searchPlugin`: baut den Suchindex und stellt den Suchendpunkt bereit. Siehe [Suche](/de/docs/search).
+- `apiPlugin`: lässt Agenten und Skripte sichtbare Seiten per HTTP durchsuchen und lesen. Siehe [HTTP-API](/de/docs/http-api).
 - `poweredByPlugin`: ergänzt den Hinweis `Powered by fibel.dev` im Footer.
-- `layoutPlugin`: rendert Navigation, Seitenlayout, Page-Actions, Footer, Suchdialog und Client-Script. `layoutPlugin({ header: false })` entfernt ausschließlich den integrierten Header.
+- `layoutPlugin`: rendert Navigation, Seitenlayout, Page-Actions, Footer, Such- und Agenten-Dialog sowie Client-Script. `layoutPlugin({ header: false })` entfernt ausschließlich den integrierten Header.
 
 ## Optionale Plugins
 
@@ -39,16 +40,10 @@ Fibel liefert Plugins mit, die nicht im Standard-Set stecken, weil sie Konfigura
 
 `assistantPlugin` ergänzt einen begrenzten Dokumentationschat mit `@k2b/nessi`. Das Plugin nutzt standardmäßig In-Memory-Rate-Limits und behält Provider-Zugangsdaten auf dem Server. Siehe [Dokumentationsassistent](/de/docs/assistant).
 
-`mcpPlugin` stellt sichtbare Dokumentation über einen öffentlichen,
-schreibgeschützten Streamable-HTTP-Endpunkt für Coding-Agenten bereit. Allein
-ergänzt es den Eintrag **MCP** für die Einrichtung im Footer. Siehe
+`mcpPlugin` gibt Coding-Agenten dieselbe Suche und dieselben Seiten als Tools,
+über einen öffentlichen, schreibgeschützten Streamable-HTTP-Endpunkt. Der Dialog
+**Agenten** im Footer zeigt, wie man ihn verbindet. Siehe
 [MCP für Coding-Agenten](/de/docs/mcp).
-
-`agentSkillsPlugin` veröffentlicht eigenständige Agent Skills aus einem
-konfigurierten Verzeichnis über den origin-weiten Well-known-Endpunkt und
-ergänzt den Eintrag **Agents** für die Vercel Skills CLI. Ist MCP aktiv,
-enthält ein gemeinsamer **Agents**-Dialog beide Einrichtungswege. Siehe
-[Agent-Skills-Discovery](/de/docs/agent-skills).
 
 `blogPlugin({ collection: "blog" })` macht aus einer Markdown-Collection einen
 nach Datum sortierten redaktionellen Feed mit Jahresnavigation. Die Beiträge
@@ -106,10 +101,16 @@ export default defineFibel({
 
 Fibel ergänzt ausgelassene Plugins nicht automatisch. Eine eigene Liste sollte alle Funktionen enthalten, die die Website benötigt.
 
-Um den standardmäßigen Footer-Hinweis zu entfernen, verwende eine Plugin-Liste ohne `poweredByPlugin`.
+Ein einzelnes Standard-Plugin schaltest du über seinen Namen ab:
+
+```ts
+const plugins = defaultPlugins().filter(({ name }) => name !== "powered-by");
+```
+
+Die HTTP-API heißt `api`, der Hinweis im Footer `powered-by`.
 
 ## Routen und Zuständigkeiten
 
-Mehrere integrierte Plugins besitzen eigene Routen. Das Search-Plugin besitzt den Suchendpunkt. Das Layout-Plugin liefert das Client-Script. Das SEO-Plugin liefert SEO-Dateien. Das Assets-Plugin liefert öffentliche Dateien.
+Mehrere integrierte Plugins besitzen eigene Routen. Das Search-Plugin besitzt den Suchendpunkt. Das API-Plugin besitzt fünf Routen unter `/api`. Das Layout-Plugin liefert das Client-Script. Das SEO-Plugin liefert SEO-Dateien. Das Assets-Plugin liefert öffentliche Dateien.
 
 Eigene Plugins sollten Routenpfade explizit wählen. Das verhindert Konflikte und macht die Dokumentation unter einem Base Path vorhersehbar.

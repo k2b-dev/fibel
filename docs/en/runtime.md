@@ -118,21 +118,9 @@ export default defineFibel({
 
 Fibel then generates links, internal routes, and assets relative to `/docs`.
 
-If this instance enables `agentSkillsPlugin()`, also forward its
-origin-scoped well-known route:
-
-```ts
-app.all("/.well-known/agent-skills/*", (c) =>
-  docs.fetch(c.req.raw),
-);
-```
-
-The host must do this explicitly because a `/docs` subrouter never receives
-requests for the origin root. See [Agent Skills discovery](/en/docs/agent-skills).
-
 ## Mount several instances
 
-Several Fibel instances can run in one server and one deployment. Separate base paths keep their navigation, search indexes, assistant context, chat sessions, MCP endpoints, and path-scoped discovery routes independent:
+Several Fibel instances can run in one server and one deployment. Separate base paths keep their navigation, search indexes, assistant context, chat sessions, HTTP APIs, MCP endpoints, and `llms.txt` files independent:
 
 ```ts
 const docs = await createFibelApp(docsConfig); // basePath: "/docs"
@@ -143,7 +131,7 @@ export default new Hono()
   .all("/ui/*", (c) => ui.fetch(c.req.raw));
 ```
 
-The instances can share the same header configuration, theme cookie, assistant provider, and process-wide rate limiters. Only one instance can own origin-level Agent Skills discovery; route `/.well-known/agent-skills/*` to that explicit owner. The [custom pages guide](/en/docs/custom-pages) shows the complete header and Solid SSR setup.
+The instances can share the same header configuration, theme cookie, assistant provider, and process-wide rate limiters. The [custom pages guide](/en/docs/custom-pages) shows the complete header and Solid SSR setup.
 
 ## Mount in other servers
 
@@ -169,7 +157,7 @@ A Fibel app handles:
 - Markdown source routes such as `/en/configuration.md`.
 - Internal files under `routing.internalPath`.
 - Assets under `routing.assetsPath`.
-- Plugin routes, including the SEO and `llms.txt` files.
+- Plugin routes, including the [HTTP API](/en/docs/http-api), the SEO files, and `llms.txt`.
 - Origin-scoped plugin routes when the outer server forwards them.
 - A redirect from the mount root to the default locale, so `/` lands on `/en`.
 

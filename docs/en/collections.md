@@ -172,10 +172,7 @@ Global `llms.txt` files describe the site and link all collections. Each collect
 
 Sitemaps, language alternates, canonical tags, and raw Markdown URLs use the canonical locale-and-collection route.
 
-Agent Skills are independent of locales and collections. One configured
-`agentSkillsPlugin()` publishes one origin-level skill index for the complete
-Fibel instance. The skill can use the shared MCP server and its
-`list_collections` tool for exact collection-aware details.
+The [HTTP API](/en/docs/http-api) accepts `collection=ui` for search and page lists.
 
 ## Keep existing sites unchanged
 

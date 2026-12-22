@@ -6,7 +6,7 @@ order: 1
 navIcon: icon icon-home
 description: Fibel veröffentlicht Markdown und von Hosts gerenderte Anwendungsseiten in einer Dokumentations-Shell mit Suche, mehrsprachigem Routing und Markdown-Quellen für Werkzeuge.
 tags: [überblick, markdown, docs]
-updated: 2026-07-26
+updated: 2026-12-22
 ---
 
 # Fibel
@@ -28,17 +28,13 @@ bunx --bun @k2b/fibel dev
 
 Fibel ist mit `v0.2.0` von `@valentinkolb/fibel` zum Paket `@k2b/fibel` umgezogen. In bestehenden Projekten werden Root-Imports durch `@k2b/fibel`, Plugin-Imports durch `@k2b/fibel/plugins` und CLI-Aufrufe durch `bunx --bun @k2b/fibel` ersetzt. Das bisherige Paket ist deprecated.
 
-In Projekten, an denen Coding-Agents arbeiten, kommt zusätzlich der englische
-Fibel-Agent-Skill direkt von dieser Website dazu. Die Installation übernimmt
-die [Open-Source-Skills-CLI von Vercel](https://github.com/vercel-labs/skills):
+Arbeitet ein Coding-Agent an deiner Dokumentation, installiere ihm den Fibel-Skill:
 
 ```sh
-bunx skills add https://fibel.dev
+bunx skills add github.com/k2b-dev/fibel
 ```
 
-Er liefert einen kompakten Arbeitsablauf und nutzt für exakte aktuelle Details
-den öffentlichen Fibel-MCP-Server. Der Agent antwortet weiterhin in der Sprache
-des Nutzers.
+Der Skill erklärt, wie man eine Fibel-Website einrichtet und schreibt. Aktuelle Einzelheiten schlägt der Agent auf dieser Website nach.
 
 ## Funktionsumfang
 
@@ -48,7 +44,7 @@ des Nutzers.
 - Native Sprachrouten und ein Sprachumschalter, der die aktuelle Seite beibehält.
 - Light und Dark Mode serverseitig aufgelöst, der erste Frame stimmt damit bereits.
 - Canonical-URLs, `hreflang`-Alternativen, Sitemap und strukturierte Daten für Suchmaschinen.
-- `llms.txt` und rohe `.md`-Routen für Werkzeuge, die Dokumentation direkt lesen.
+- Eine [HTTP-API](/de/docs/http-api) für Agenten und Skripte, `llms.txt` und rohe `.md`-Routen.
 - Eine Plugin-API zum Ersetzen oder Erweitern sämtlicher eingebauter Funktionen.
 
 ## Maschinenlesbare Ausgabe
@@ -58,8 +54,9 @@ Dokumentation wird zunehmend von Werkzeugen verarbeitet statt im Browser gelesen
 ```txt
 /de/configuration        die gerenderte Seite
 /de/configuration.md     die Markdown-Quelle
-/llms.txt                ein Index aller Seiten, nach Section gruppiert
+/llms.txt                Anleitung zum Suchen und Lesen, dazu alle Seiten
 /llms-full.txt           die vollständige Dokumentation in einer Datei
+/api/search?q=routing    die besten Seiten und Abschnitte als JSON
 ```
 
 Es handelt sich um stabile URLs, nicht um Datei-Downloads. Seiten, die aus der Navigation ausgenommen sind, fehlen auch hier.
@@ -104,4 +101,4 @@ Das Frontmatter steuert Metadaten, Navigation und die Chips unter dem Seitentite
 
 ## Nächste Schritte
 
-Die [Konfiguration](/de/docs/configuration) behandelt die Einrichtung eines Projekts. [Hosting](/de/docs/runtime) beschreibt den Betrieb als Server oder das Einbinden in eine bestehende Anwendung. [SEO](/de/docs/seo) dokumentiert, was Suchmaschinen und Sprachmodelle erhalten. [Agent Skills](/de/docs/agent-skills) beschreibt die Installation direkt von einer Website. [Integrierte Plugins](/de/docs/built-in-plugins) listet den Funktionsumfang auf, die [Plugin-API](/de/docs/plugins) beschreibt dessen Erweiterung.
+Die [Konfiguration](/de/docs/configuration) behandelt die Einrichtung eines Projekts. [Hosting](/de/docs/runtime) beschreibt den Betrieb als Server oder das Einbinden in eine bestehende Anwendung. [SEO](/de/docs/seo) dokumentiert, was Suchmaschinen und Sprachmodelle erhalten. Die [HTTP-API](/de/docs/http-api) zeigt, wie Agenten und Skripte deine Website nutzen. [Integrierte Plugins](/de/docs/built-in-plugins) listet den Funktionsumfang auf, die [Plugin-API](/de/docs/plugins) beschreibt dessen Erweiterung.
