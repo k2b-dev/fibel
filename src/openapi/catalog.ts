@@ -1,4 +1,5 @@
 import type { FibelCustomPage } from "../types";
+import { trimSlashes } from "../utils";
 
 type Json = Record<string, unknown>;
 export const record = (value: unknown): value is Json =>
@@ -84,7 +85,7 @@ function serverPath(value: unknown) {
   const url = text(server?.url).trim();
   if (!url) return "";
   const path = url.replace(/^(?:https?:)?\/\/[^/]+/i, "").split(/[?#]/)[0];
-  return path.replace(/^\/+/, "").replace(/\/+$/, "");
+  return trimSlashes(path);
 }
 
 export function readApi(source: OpenApiSource, options: Pick<OpenApiOptions, "exampleOrigin" | "tokenVariable"> = {}) {

@@ -15,7 +15,7 @@ const ref = { $ref: "#/components/schemas/Book" };
 const document = {
   openapi: "3.1.0",
   info: { title: "Books", version: "1.0", description: "Published books" },
-  servers: [{ url: "https://private.example.test/v1" }],
+  servers: [{ url: "https://private.example.test///v1///?query=discard" }],
   components: {
     securitySchemes: { login: { type: "http", scheme: "bearer" } },
     schemas: { Book: { type: "object", properties: { title: { type: "string" }, related: ref } } },

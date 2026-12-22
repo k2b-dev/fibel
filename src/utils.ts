@@ -1,7 +1,14 @@
 import { dirname, join, relative, sep } from "path";
 import { mkdirSync } from "fs";
 
-export const trimSlashes = (value: string) => value.replace(/^\/+|\/+$/g, "");
+// Scan each edge once, including server paths supplied by an OpenAPI document.
+function trimEndSlashes(value: string) {
+  let end = value.length;
+  while (end && value[end - 1] === "/") end--;
+  return value.slice(0, end);
+}
+
+export const trimSlashes = (value: string) => trimEndSlashes(value.replace(/^\/+/, ""));
 
 export const normalizeBasePath = (value = "/") => {
   const trimmed = trimSlashes(value);
@@ -15,12 +22,12 @@ export const normalizeRoutePath = (value = "/") => {
 
 export const joinUrl = (...parts: Array<string | undefined>) => {
   const filtered = parts.filter((part): part is string => Boolean(part));
-  const joined = filtered.map((part, index) => (index === 0 ? part.replace(/\/+$/g, "") : trimSlashes(part))).join("/");
+  const joined = filtered.map((part, index) => (index === 0 ? trimEndSlashes(part) : trimSlashes(part))).join("/");
   if (!joined) return "/";
   return joined.startsWith("/") ? joined : `/${joined}`;
 };
 
-export const absoluteUrl = (href: string, siteUrl?: string) => (siteUrl ? `${siteUrl.replace(/\/+$/g, "")}${href}` : href);
+export const absoluteUrl = (href: string, siteUrl?: string) => (siteUrl ? `${trimEndSlashes(siteUrl)}${href}` : href);
 
 export const withoutBasePath = (pathname: string, basePath: string) => {
   if (!basePath) return pathname || "/";
