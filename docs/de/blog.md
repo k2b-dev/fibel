@@ -3,6 +3,7 @@ title: Blog-Collections
 navTitle: Blog
 section: Inhalte
 order: 28
+navIcon: icon icon-news
 description: Veröffentliche einen nach Datum sortierten redaktionellen Feed aus einer normalen Markdown-Collection, ohne eine zweite Content-Pipeline einzuführen.
 tags: [blog, collections, markdown]
 updated: 2026-08-01

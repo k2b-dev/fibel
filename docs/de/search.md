@@ -3,6 +3,7 @@ title: Suche
 navTitle: Suche
 section: Integrierte Plugins
 order: 30
+navIcon: icon icon-search
 description: Das Search-Plugin baut einen Suchindex aus Markdown-Inhalten und stellt einen Endpunkt für die Spotlight-Suche bereit.
 tags: [suche, spotlight, plugin]
 updated: 2026-06-09

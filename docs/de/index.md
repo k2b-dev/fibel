@@ -3,6 +3,7 @@ title: Fibel
 navTitle: Überblick
 section: Start
 order: 1
+navIcon: icon icon-home
 description: Fibel veröffentlicht Markdown und von Hosts gerenderte Anwendungsseiten in einer Dokumentations-Shell mit Suche, mehrsprachigem Routing und Markdown-Quellen für Werkzeuge.
 tags: [überblick, markdown, docs]
 updated: 2026-07-26

@@ -3,6 +3,7 @@ title: Inhaltssammlungen
 navTitle: Collections
 section: Start
 order: 4
+navIcon: icon icon-books
 description: Markdown- und benutzerdefinierte Seiten in getrennte Bereiche gliedern und dabei Suche, Assistent, MCP-Server und Deployment gemeinsam verwenden.
 tags: [collections, routing, search]
 updated: 2026-07-28

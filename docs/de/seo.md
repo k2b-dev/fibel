@@ -3,6 +3,7 @@ title: SEO und Auffindbarkeit
 navTitle: SEO
 section: Integrierte Plugins
 order: 35
+navIcon: icon icon-world-search
 description: Wie Fibel Dokumentation für Suchmaschinen auffindbar und für Sprachmodelle lesbar macht.
 tags: [seo, sitemap, llms]
 updated: 2026-07-25

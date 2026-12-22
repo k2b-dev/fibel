@@ -3,6 +3,7 @@ title: Search
 navTitle: Search
 section: Built-in plugins
 order: 30
+navIcon: icon icon-search
 description: The search plugin builds an index from Markdown content and exposes an endpoint for spotlight search.
 tags: [search, spotlight, plugin]
 updated: 2026-06-09

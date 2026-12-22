@@ -3,6 +3,7 @@ title: Content collections
 navTitle: Collections
 section: Start
 order: 4
+navIcon: icon icon-books
 description: Group Markdown and custom pages into independently navigated areas while sharing one Fibel search, assistant, MCP server, and deployment.
 tags: [collections, routing, search]
 updated: 2026-07-28

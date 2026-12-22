@@ -3,6 +3,7 @@ title: MCP for coding agents
 navTitle: MCP
 section: Built-in plugins
 order: 29
+navIcon: icon icon-robot
 description: Expose visible Fibel documentation to coding agents through a public, read-only MCP endpoint.
 tags: [mcp, coding-agents, plugin]
 updated: 2026-07-29

@@ -3,6 +3,7 @@ title: Blog collections
 navTitle: Blog
 section: Content
 order: 28
+navIcon: icon icon-news
 description: Publish a date-sorted editorial feed from a normal Markdown collection without creating a second content pipeline.
 tags: [blog, collections, markdown]
 updated: 2026-08-01

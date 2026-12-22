@@ -3,6 +3,7 @@ title: Eigene Seiten und Solid
 navTitle: Eigene Seiten
 section: Architektur
 order: 15
+navIcon: icon icon-app-window
 description: Serverseitig gerenderte Anwendungsseiten in die Fibel-Shell einbinden und ihren Markdown-Inhalt für Suche und Dokumentationsassistent erhalten.
 tags: [custom-pages, solid, ssr, islands]
 updated: 2026-08-01

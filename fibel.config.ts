@@ -1,5 +1,7 @@
 import { defaultPlugins, defineFibel } from "./src";
-import type { FibelCustomPageRenderContext } from "./src";
+import type { FibelCustomPageRenderContext, FibelHeaderLinkContext, FibelPlugin } from "./src";
+import library from "./demo/library.openapi.json";
+import { openApiPages } from "./src/openapi";
 import {
   agentSkillsPlugin,
   assistantPlugin,
@@ -155,6 +157,18 @@ function renderCounterDemo({ page }: FibelCustomPageRenderContext) {
   };
 }
 
+const icons: FibelPlugin = {
+  name: "site-icons",
+  setup(context) {
+    context.headTags.push(() => `<link rel="stylesheet" href="/assets/icons.css">`);
+  },
+};
+
+const headerLink = (label: string, path: string) => {
+  const href = ({ locale }: FibelHeaderLinkContext) => `/${locale}/${path}`;
+  return { label, href, activeWhen: href };
+};
+
 export default defineFibel({
   title: "Fibel",
   description: "Publish Markdown collections and host-rendered application pages in one documentation shell with search, multilingual routing, and Markdown sources for tools.",
@@ -178,6 +192,12 @@ export default defineFibel({
       description: "Interactive host-rendered pages inside the Fibel shell.",
       content: "custom-demo",
     },
+    {
+      id: "api-demo",
+      label: "API Demo",
+      description: "An OpenAPI document as a searchable reference.",
+      content: "api-demo",
+    },
   ],
   defaultCollection: "docs",
   pages: [
@@ -189,11 +209,25 @@ export default defineFibel({
       navTitle: "Counter",
       section: "Demo",
       order: 10,
+      navIcon: "icon icon-plus-minus",
       tags: ["custom-page", "interactive"],
       content: counterContent,
       render: renderCounterDemo,
     },
+    ...openApiPages({
+      collection: "api-demo",
+      apis: [{ id: "library", path: "/", section: "Demo", navTitle: "Library API", navIcon: "icon icon-api", document: library }],
+      exampleOrigin: "https://library.example",
+    }),
   ],
+  header: {
+    links: [
+      headerLink("Docs", "docs"),
+      headerLink("Blog", "blog"),
+      headerLink("Custom page", "custom-demo"),
+      headerLink("API", "api-demo"),
+    ],
+  },
   assets: "assets",
   routing: {
     basePath: "",
@@ -214,7 +248,8 @@ export default defineFibel({
   },
   footerLinks: [{ label: "GitHub", value: "https://github.com/k2b-dev/fibel" }],
   plugins: [
-    ...defaultPlugins({ layout: { reader: true } }),
+    ...defaultPlugins({ layout: { reader: true, collectionNavigation: "mobile", collapsedSections: [] } }),
+    icons,
     imprintPlugin({ url: "https://impressum.valentin-kolb.com", label: "Impressum" }),
     mcpPlugin(),
     agentSkillsPlugin({ directory: "skills" }),

@@ -3,6 +3,7 @@ title: Light und Dark Mode
 navTitle: Theme
 section: Integrierte Plugins
 order: 40
+navIcon: icon icon-palette
 description: Das Theme-Plugin liest den Theme-Cookie und rendert die Seite ohne sichtbaren Wechsel zwischen Light und Dark Mode.
 tags: [theme, dark-mode, plugin]
 updated: 2026-07-27

@@ -3,6 +3,7 @@ title: Built-in plugins
 navTitle: Overview
 section: Built-in plugins
 order: 25
+navIcon: icon icon-puzzle
 description: Fibel ships with default plugins for Markdown, themes, i18n, SEO, assets, search, attribution, and layout, plus optional assistant, MCP, and Agent Skills integrations.
 tags: [plugins, built-in]
 updated: 2026-07-29

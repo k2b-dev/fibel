@@ -3,6 +3,7 @@ title: Documentation assistant
 navTitle: AI assistant
 section: Built-in plugins
 order: 28
+navIcon: icon icon-message-chatbot
 description: Add a bounded documentation chat powered by Nessi, with in-memory Sync rate limits by default and optional shared infrastructure.
 tags: [plugins, ai, nessi, rate-limit]
 updated: 2026-12-13

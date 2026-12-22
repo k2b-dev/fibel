@@ -3,6 +3,7 @@ title: Agent Skills discovery
 navTitle: Agent Skills
 section: Built-in plugins
 order: 30
+navIcon: icon icon-school
 description: Publish self-contained Agent Skills from a directory at the origin-level well-known discovery endpoint.
 tags: [agent-skills, coding-agents, plugin]
 updated: 2026-07-29

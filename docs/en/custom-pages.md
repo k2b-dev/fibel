@@ -3,6 +3,7 @@ title: Custom and Solid pages
 navTitle: Custom pages
 section: Architecture
 order: 15
+navIcon: icon icon-app-window
 description: Add server-rendered application pages to the Fibel shell while keeping their Markdown content available to search and the documentation assistant.
 tags: [custom-pages, solid, ssr, islands]
 updated: 2026-08-01

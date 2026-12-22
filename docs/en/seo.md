@@ -3,6 +3,7 @@ title: SEO and discovery
 navTitle: SEO
 section: Built-in plugins
 order: 35
+navIcon: icon icon-world-search
 description: How Fibel makes documentation findable for search engines and readable for language models.
 tags: [seo, sitemap, llms]
 updated: 2026-07-25

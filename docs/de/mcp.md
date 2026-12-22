@@ -3,6 +3,7 @@ title: MCP für Coding-Agenten
 navTitle: MCP
 section: Integrierte Plugins
 order: 29
+navIcon: icon icon-robot
 description: Stellt sichtbare Fibel-Dokumentation über einen öffentlichen, schreibgeschützten MCP-Endpunkt für Coding-Agenten bereit.
 tags: [mcp, coding-agenten, plugin]
 updated: 2026-07-29

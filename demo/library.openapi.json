@@ -1,0 +1,496 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Library",
+    "version": "1.0.0",
+    "description": "A made-up library API that shows how Fibel renders an OpenAPI document."
+  },
+  "servers": [
+    {
+      "url": "/v1"
+    }
+  ],
+  "security": [
+    {
+      "token": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Books"
+    },
+    {
+      "name": "Loans"
+    }
+  ],
+  "paths": {
+    "/books": {
+      "get": {
+        "tags": [
+          "Books"
+        ],
+        "operationId": "listBooks",
+        "summary": "List books",
+        "description": "Returns one page of the catalogue, ordered by title.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Words in the title or author.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "austen"
+          },
+          {
+            "name": "available",
+            "in": "query",
+            "description": "Only books that can be borrowed now.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Books per page.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The matching books.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "items"
+                  ],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Book"
+                      }
+                    },
+                    "next": {
+                      "type": "string",
+                      "description": "Cursor of the next page. Missing on the last one."
+                    }
+                  }
+                },
+                "example": {
+                  "items": [
+                    {
+                      "id": "b-104",
+                      "title": "Emma",
+                      "author": "Jane Austen",
+                      "year": 1815,
+                      "available": true
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Books"
+        ],
+        "operationId": "addBook",
+        "summary": "Add a book",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBook"
+              },
+              "example": {
+                "title": "Emma",
+                "author": "Jane Austen",
+                "year": 1815
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new book.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Book"
+                },
+                "example": {
+                  "id": "b-104",
+                  "title": "Emma",
+                  "author": "Jane Austen",
+                  "year": 1815,
+                  "available": true
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The title or the author is missing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/books/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Id of the book.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "b-104"
+        }
+      ],
+      "get": {
+        "tags": [
+          "Books"
+        ],
+        "operationId": "getBook",
+        "summary": "Get a book",
+        "responses": {
+          "200": {
+            "description": "The book.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Book"
+                },
+                "example": {
+                  "id": "b-104",
+                  "title": "Emma",
+                  "author": "Jane Austen",
+                  "year": 1815,
+                  "available": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No book has this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Books"
+        ],
+        "operationId": "updateBook",
+        "summary": "Change a book",
+        "description": "Changes only the fields you send.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewBook"
+              },
+              "example": {
+                "year": 1816
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The changed book.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Book"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No book has this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Books"
+        ],
+        "operationId": "removeBook",
+        "summary": "Remove a book",
+        "responses": {
+          "204": {
+            "description": "The book was removed."
+          },
+          "404": {
+            "description": "No book has this id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/books/{id}/loans": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Id of the book.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "b-104"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Loans"
+        ],
+        "operationId": "borrowBook",
+        "summary": "Borrow a book",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "reader"
+                ],
+                "properties": {
+                  "reader": {
+                    "type": "string",
+                    "description": "Card number of the reader."
+                  },
+                  "until": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Return date. Four weeks from today if missing."
+                  }
+                }
+              },
+              "example": {
+                "reader": "R-2207",
+                "until": "2027-01-19"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The loan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loan"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Someone else has the book.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/loans/{id}/return": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Id of the loan.",
+          "schema": {
+            "type": "string"
+          },
+          "example": "l-58"
+        }
+      ],
+      "post": {
+        "tags": [
+          "Loans"
+        ],
+        "operationId": "returnBook",
+        "summary": "Return a book",
+        "responses": {
+          "200": {
+            "description": "The closed loan.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Loan"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/hours": {
+      "get": {
+        "tags": [
+          "Loans"
+        ],
+        "operationId": "openingHours",
+        "summary": "Read the opening hours",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Opening hours by weekday.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "example": {
+                  "monday": "10:00-18:00",
+                  "saturday": "10:00-14:00"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "token": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "Book": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "author",
+          "available"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer",
+            "description": "Year of the first edition."
+          },
+          "available": {
+            "type": "boolean",
+            "description": "Whether the book can be borrowed now."
+          }
+        }
+      },
+      "NewBook": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer"
+          }
+        }
+      },
+      "Loan": {
+        "type": "object",
+        "required": [
+          "id",
+          "book",
+          "reader",
+          "until"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "book": {
+            "$ref": "#/components/schemas/Book"
+          },
+          "reader": {
+            "type": "string"
+          },
+          "until": {
+            "type": "string",
+            "format": "date"
+          },
+          "returned": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

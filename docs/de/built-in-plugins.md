@@ -3,6 +3,7 @@ title: Integrierte Plugins
 navTitle: Überblick
 section: Integrierte Plugins
 order: 25
+navIcon: icon icon-puzzle
 description: Fibel liefert Standard-Plugins für Markdown, Theme, i18n, SEO, Assets, Suche, Attribution und Layout sowie optionale Assistant-, MCP- und Agent-Skills-Integrationen.
 tags: [plugins, integriert]
 updated: 2026-07-29

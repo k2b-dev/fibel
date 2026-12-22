@@ -3,6 +3,7 @@ title: Agent-Skills-Discovery
 navTitle: Agent Skills
 section: Integrierte Plugins
 order: 30
+navIcon: icon icon-school
 description: Veröffentlicht eigenständige Agent Skills aus einem Verzeichnis über den origin-weiten Well-known-Endpunkt.
 tags: [agent-skills, coding-agenten, plugin]
 updated: 2026-07-29

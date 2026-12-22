@@ -3,6 +3,7 @@ title: Plugin API
 navTitle: Plugin API
 section: Architecture
 order: 20
+navIcon: icon icon-plug
 description: Extend Fibel with services, lifecycle hooks, routes, validation, and project-specific integrations.
 tags: [plugins, api, extension]
 updated: 2026-06-09

@@ -3,6 +3,7 @@ title: Fibel hosten
 navTitle: Hosting
 section: Architektur
 order: 10
+navIcon: icon icon-server
 description: Betreibe Fibel als eigenen Dokumentationsserver oder mounte die Dokumentation unter einer Route in einer bestehenden App.
 tags: [hosting, fetch, routing]
 updated: 2026-06-09
@@ -88,7 +89,7 @@ Tagged Releases veröffentlichen das Image in der GitHub Container Registry:
 
 ```sh
 docker run --rm -p 3000:3000 ghcr.io/k2b-dev/fibel:latest
-docker run --rm -p 3000:3000 ghcr.io/k2b-dev/fibel:v0.9.0
+docker run --rm -p 3000:3000 ghcr.io/k2b-dev/fibel:v0.9.1
 ```
 
 ## In Hono mounten

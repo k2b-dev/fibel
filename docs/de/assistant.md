@@ -3,6 +3,7 @@ title: Dokumentationsassistent
 navTitle: KI-Assistent
 section: Integrierte Plugins
 order: 28
+navIcon: icon icon-message-chatbot
 description: Begrenzter Dokumentationschat mit Nessi, standardmäßigem In-Memory-Rate-Limit von Sync und optional geteilter Infrastruktur.
 tags: [plugins, ki, nessi, rate-limit]
 updated: 2026-12-13
