@@ -7,9 +7,6 @@ export const openApiScript = String.raw`
   const detail = pane?.querySelector(".api-detail");
   const body = pane?.querySelector(".api-content");
   const close = pane?.querySelector(".api-close");
-  const method = list?.querySelector(".api-search select");
-  const filter = () => method?.form?.requestSubmit();
-  method?.addEventListener("change", filter);
   if (!list || !status || !pane || !detail || !body || !close) return;
 
   let current = list.querySelector('.api-row[aria-expanded="true"]');
