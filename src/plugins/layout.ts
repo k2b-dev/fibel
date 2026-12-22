@@ -176,7 +176,7 @@ function renderShell(
   return `<div class="fibel-app min-h-screen${reader ? " fibel-reader" : ""}">
     ${headerVisible ? renderConfiguredHeader(page, context, theme) : ""}
 
-    <div class="mx-auto grid max-w-[120rem] grid-cols-1 lg:grid-cols-[19rem_minmax(0,1fr)]${reader ? " fibel-reader-grid" : ""}">
+    <div class="grid grid-cols-1 lg:grid-cols-[19rem_minmax(0,1fr)]${reader ? " fibel-reader-grid" : ""}">
       <div class="fixed inset-x-0 bottom-0 ${backdropTop} z-40 hidden bg-zinc-950/20 backdrop-blur-[1px] lg:hidden" data-sidebar-backdrop></div>
       <aside class="fibel-sidebar fixed bottom-0 left-0 ${sidebarPosition} z-50 w-80 -translate-x-full overflow-y-auto border-r border-zinc-200 bg-white p-5 pt-6 transition-transform dark:border-white/10 dark:bg-zinc-950 lg:sticky lg:z-20 lg:w-auto lg:translate-x-0 lg:pt-9" data-sidebar data-sidebar-scroll-key="${escapeHtml(sidebarScrollKey)}">
         ${renderCollectionNav(page, context, headerVisible && options.collectionNavigation === "mobile")}
@@ -426,7 +426,7 @@ function renderFooter(
   const footerItems = [...context.footerItems, agents.button].filter(Boolean);
   if (links.length === 0 && context.config.locales.length < 2 && footerItems.length === 0) return "";
   return `<footer class="border-t border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-950" data-fibel-footer>
-    <div class="mx-auto flex max-w-[120rem] flex-col gap-4 px-5 py-7 text-sm text-zinc-500 dark:text-zinc-400 md:flex-row md:items-center md:justify-between lg:px-8">
+    <div class="flex flex-col gap-4 px-5 py-7 text-sm text-zinc-500 dark:text-zinc-400 md:flex-row md:items-center md:justify-between lg:px-8">
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span>© ${new Date().getFullYear()} ${escapeHtml(context.config.title)}</span>
         ${links.map((link) => `<a class="fibel-footer-link" href="${escapeHtml(resolveNavHref(link.value, page, context))}">${escapeHtml(link.label)}</a>`).join("")}

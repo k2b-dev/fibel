@@ -27,6 +27,8 @@
 
 @layer base {
   html {
+    /* A short page keeps the room for a scrollbar, so the right column stays in place too. */
+    scrollbar-gutter: stable;
     scroll-padding-top: calc(var(--fibel-nav-h) + 1.5rem);
   }
 
@@ -405,8 +407,8 @@
   }
 }
 
-/* Opt-in guide layout. Full-width catalogs keep their own grid and type. */
-.fibel-reader-grid:has(> main > article) { max-width: 90rem; }
+/* Opt-in guide layout. Full-width catalogs keep their own grid and type.
+   The columns start and end with the header at every width, so navigation never moves between pages. */
 .fibel-brand:has(.fibel-logo) { gap: .55rem; }
 .fibel-logo { width: 1.5rem; height: 1.5rem; flex: none; }
 .fibel-brand:not(:has(.fibel-logo)) { text-transform: lowercase; }
@@ -511,11 +513,14 @@
 .fibel-outline a { border-inline-start: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
 :is(.fibel-outline,.fibel-jump) a:hover, .fibel-outline a[aria-current] { color: var(--fibel-accent-foreground-strong); border-inline-start-color: currentColor; }
 @media (min-width: 64rem) {
-  .fibel-reader-grid { grid-template-columns: 16rem minmax(0,1fr); padding-inline: 1.5rem; }
+  .fibel-reader-grid { grid-template-columns: 17rem minmax(0,1fr); }
+  /* The labels line up with the logo, whose header has 2rem of padding. */
+  .fibel-reader .fibel-sidebar { padding-inline-start: calc(2rem - .625rem); }
   .fibel-reader-grid > main:has(> article) { padding: 2.8rem clamp(2rem,4vw,4rem); }
 }
 @media (min-width: 75rem) {
-  .fibel-reader-grid:has(> .fibel-outline) { grid-template-columns: 16rem minmax(0,1fr) 14rem; }
+  /* An article keeps its place when a page is too short for an outline. */
+  .fibel-reader-grid:has(> main > article) { grid-template-columns: 17rem minmax(0,1fr) 16rem; }
   .fibel-jump { display: none; }
-  .fibel-outline { display: block; align-self: start; position: sticky; top: var(--fibel-nav-h); padding: 2.8rem .75rem 5rem 0; max-height: calc(100dvh - var(--fibel-nav-h)); overflow: auto; }
+  .fibel-outline { display: block; align-self: start; position: sticky; top: var(--fibel-nav-h); padding: 2.8rem 2rem 5rem 0; max-height: calc(100dvh - var(--fibel-nav-h)); overflow: auto; }
 }
