@@ -359,6 +359,11 @@
     @apply border-l border-l-zinc-200 dark:border-l-white/10;
   }
 
+  /* A column stays as wide as its longest word. A table that needs more room scrolls. */
+  .fibel-prose :is(th, td) {
+    overflow-wrap: break-word;
+  }
+
   .fibel-prose tbody tr:hover {
     background: color-mix(in srgb, currentColor 3%, transparent);
   }
