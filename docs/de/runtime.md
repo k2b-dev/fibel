@@ -89,7 +89,7 @@ Tagged Releases veröffentlichen das Image in der GitHub Container Registry:
 
 ```sh
 docker run --rm -p 3000:3000 ghcr.io/k2b-dev/fibel:latest
-docker run --rm -p 3000:3000 ghcr.io/k2b-dev/fibel:v0.9.1
+docker run --rm -p 3000:3000 ghcr.io/k2b-dev/fibel:v0.10.0
 ```
 
 ## In Hono mounten
