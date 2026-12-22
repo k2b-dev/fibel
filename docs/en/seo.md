@@ -6,7 +6,7 @@ order: 35
 navIcon: icon icon-world-search
 description: How Fibel makes documentation findable for search engines and readable for language models.
 tags: [seo, sitemap, llms]
-updated: 2026-07-25
+updated: 2026-12-22
 ---
 
 # SEO and discovery
@@ -43,9 +43,28 @@ Pages are matched by slug. `docs/en/configuration.md` and `docs/de/configuration
 /robots.txt
 ```
 
-The sitemap lists every visible page with an absolute URL, its `updated` date as `lastmod`, and the language alternates. `robots.txt` disallows the internal path and any path listed in `seo.disallow`, then points at the sitemap.
+The sitemap lists every visible page with an absolute URL, its `updated` date as `lastmod`, and the language alternates. `robots.txt` disallows the internal path and any path listed in `seo.disallow`, then points at the sitemap. Styles, scripts, and the icon below the internal path stay allowed, because search engines need them to render a page.
 
 Pages with `hidden: true` are left out of the sitemap and rendered with a `noindex` meta tag.
+
+### Serve robots.txt for a mounted site
+
+Crawlers read `robots.txt` only at the root of a domain. A site with `routing.basePath` therefore has no `robots.txt` of its own. Add the route to the host:
+
+```ts
+import { createFibelApp, robotsTxt } from "@k2b/fibel";
+
+const docs = await createFibelApp(docsConfig); // basePath: "/docs"
+const ui = await createFibelApp(uiConfig);     // basePath: "/ui"
+
+app.get("/robots.txt", (c) =>
+  c.text(robotsTxt([docs, ui], { disallow: ["/admin"] })),
+);
+```
+
+`robotsTxt()` takes every Fibel site on the domain. It combines their rules and adds one sitemap line for each site that sets `siteUrl`. Paths in its `disallow` option belong to the host and are written as given. Paths in a site's `seo.disallow` get that site's base path.
+
+The sitemap needs no extra route. It stays below the base path, for example at `/docs/sitemap.xml`.
 
 ## Favicon
 

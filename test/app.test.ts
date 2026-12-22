@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "bun:test";
-import { createFibelApp, defaultPlugins } from "../src";
+import { createFibelApp, defaultPlugins, robotsTxt } from "../src";
 import { buildFibelStyles } from "../src/build";
 import { resolveConfig } from "../src/config";
 import config from "./fixture-config";
@@ -294,9 +294,34 @@ describe("fibel app", () => {
   test("disallows internal and configured paths in robots.txt", async () => {
     const app = await createFibelApp({ ...config, seo: { disallow: ["/en/internal"] } });
     const robots = await (await app.fetch(new Request("http://localhost/robots.txt"))).text();
-    expect(robots).toContain("Disallow: /_fibel");
-    expect(robots).toContain("Disallow: /en/internal");
-    expect(robots).toContain("Sitemap: https://fibel.dev/sitemap.xml");
+    expect(robots).toBe(`User-agent: *
+Disallow: /_fibel
+Allow: /_fibel/*.css
+Allow: /_fibel/*.js
+Allow: /_fibel/favicon.svg
+Disallow: /en/internal
+Sitemap: https://fibel.dev/sitemap.xml
+`);
+  });
+
+  test("leaves robots.txt to the host when mounted and combines several sites", async () => {
+    const docs = await createFibelApp({ ...config, routing: { basePath: "/docs" }, seo: { disallow: ["/en/internal"] } });
+    const ui = await createFibelApp({ ...config, siteUrl: undefined, routing: { basePath: "/ui", internalPath: "/_ui" } });
+    expect((await docs.fetch(new Request("http://localhost/docs/robots.txt"))).status).toBe(404);
+    expect((await docs.fetch(new Request("http://localhost/docs/sitemap.xml"))).status).toBe(200);
+    expect(robotsTxt([docs, ui], { disallow: ["/admin"] })).toBe(`User-agent: *
+Disallow: /docs/_fibel
+Allow: /docs/_fibel/*.css
+Allow: /docs/_fibel/*.js
+Allow: /docs/_fibel/favicon.svg
+Disallow: /docs/en/internal
+Disallow: /ui/_ui
+Allow: /ui/_ui/*.css
+Allow: /ui/_ui/*.js
+Allow: /ui/_ui/favicon.svg
+Disallow: /admin
+Sitemap: https://fibel.dev/docs/sitemap.xml
+`);
   });
 
   test("embeds structured data for articles and breadcrumbs", async () => {

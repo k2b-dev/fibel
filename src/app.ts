@@ -67,16 +67,15 @@ async function handleRequest(request: Request, context: FibelContext) {
 
   if (localPath === "/" || localPath === "") {
     if (context.config.collections.length === 0) {
-      return Response.redirect(
-        new URL(
-          joinUrl(
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: joinUrl(
             context.config.routing.basePath,
             context.config.defaultLocale,
           ),
-          url,
-        ),
-        302,
-      );
+        },
+      });
     }
     const locale = preferredLocale(request, context);
     const collection = context.config.collections.find(
@@ -157,12 +156,11 @@ async function handleRequest(request: Request, context: FibelContext) {
 }
 
 function redirectTo(url: URL, pathname: string, locale: string) {
-  const target = new URL(url);
-  target.pathname = pathname;
   return new Response(null, {
     status: 302,
     headers: {
-      Location: target.toString(),
+      // A path alone keeps the public scheme and host behind a proxy that ends TLS.
+      Location: pathname + url.search,
       "Set-Cookie": localeCookie(locale),
       "Cache-Control": "private, no-store",
       Vary: "Cookie, Accept-Language",

@@ -32,7 +32,7 @@ describe("collections", () => {
         headers: { "Accept-Language": "de" },
       }),
     );
-    expect(redirect.headers.get("location")).toBe("http://localhost/docs/en");
+    expect(redirect.headers.get("location")).toBe("/docs/en");
     expect(redirect.headers.get("set-cookie")).toBeNull();
 
     const page = await app.fetch(
@@ -198,7 +198,7 @@ describe("collections", () => {
     );
     expect(accepted.status).toBe(302);
     expect(accepted.headers.get("location")).toBe(
-      "http://localhost/docs/de/ui/button?preview=1",
+      "/docs/de/ui/button?preview=1",
     );
     expect(accepted.headers.get("cache-control")).toBe("private, no-store");
 
@@ -211,14 +211,14 @@ describe("collections", () => {
       }),
     );
     expect(stored.headers.get("location")).toBe(
-      "http://localhost/docs/en/ui/button.md",
+      "/docs/en/ui/button.md",
     );
 
     const localeRoot = await app.fetch(
       new Request("http://localhost/docs/de"),
     );
     expect(localeRoot.headers.get("location")).toBe(
-      "http://localhost/docs/de/docs",
+      "/docs/de/docs",
     );
 
     const mountRoot = await app.fetch(
@@ -227,7 +227,7 @@ describe("collections", () => {
       }),
     );
     expect(mountRoot.headers.get("location")).toBe(
-      "http://localhost/docs/de/docs",
+      "/docs/de/docs",
     );
 
     expect(

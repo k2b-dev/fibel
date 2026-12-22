@@ -2,6 +2,7 @@ export { createFibelApp } from "./app";
 export { defineFibel, loadConfig, resolveConfig } from "./config";
 export { renderFibelHeader } from "./layout";
 export { defaultPlugins } from "./plugins";
+export { robotsTxt } from "./plugins/seo";
 export type {
   BodyItem,
   FibelApp,
