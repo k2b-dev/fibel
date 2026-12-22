@@ -165,6 +165,13 @@ do not use them in new code.
 Use `solidPage()` from `@k2b/fibel/solid` for Solid server components or
 `@k2b/ssr` islands. The host owns its SSR renderer and route.
 
+Use `openApiPages({ apis: [{ id, path, document }] })` from
+`@k2b/fibel/openapi` for an OpenAPI 3 reference. Spread the result into
+`pages`. Fibel renders the same shell and supports operation links, TypeScript,
+and cURL without live requests. Review the public JSON and examples before
+publishing. A custom `content` function can build Markdown links with
+`hrefFor(path)` for the current language, collection, and mount.
+
 ## Optional agent integrations
 
 Append optional plugins after `defaultPlugins()`:

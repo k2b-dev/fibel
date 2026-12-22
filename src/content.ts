@@ -4,6 +4,7 @@ import type {
   FibelCollection,
   FibelContext,
   FibelCustomPage,
+  FibelCustomPageContent,
   FibelPage,
   Heading,
   PageMeta,
@@ -34,7 +35,11 @@ export function loadPages(config: ResolvedFibelConfig): FibelPage[] {
         candidate.id === (definition.collection ?? config.defaultCollection),
     );
     for (const locale of config.locales) {
-      const body = customPageContent(definition, locale.code);
+      const hrefFor = (path: string) => pageRoute(config.routing.basePath, locale.code, path, collection);
+      const href = hrefFor(slug);
+      const body = typeof definition.content === "function"
+        ? definition.content({ href, hrefFor, basePath: config.routing.basePath })
+        : customPageContent(definition.content ?? definition.context, locale.code, definition.path);
       pages.push({
         id: collection
           ? `custom:${collection.id}:${locale.code}:${slug}`
@@ -43,7 +48,7 @@ export function loadPages(config: ResolvedFibelConfig): FibelPage[] {
         collection,
         locale,
         slug,
-        href: pageRoute(config.routing.basePath, locale.code, slug, collection),
+        href,
         sourcePath: `custom:${slug}`,
         raw: body,
         body,
@@ -336,13 +341,12 @@ function customPagePath(page: FibelCustomPage) {
   return path;
 }
 
-function customPageContent(page: FibelCustomPage, locale: string) {
-  const content = page.content ?? page.context;
+function customPageContent(content: FibelCustomPageContent | undefined, locale: string, path: string) {
   if (!content) return "";
   if (typeof content === "string") return content;
   const localizedContent = content[locale] ?? content.default;
   if (typeof localizedContent !== "string") {
-    throw new Error(`Custom page "${page.path}" content requires a default Markdown string.`);
+    throw new Error(`Custom page "${path}" content requires a default Markdown string.`);
   }
   return localizedContent;
 }

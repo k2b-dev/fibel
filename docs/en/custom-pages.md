@@ -56,6 +56,31 @@ This keeps the searchable explanation and the visible component documentation in
 
 The previous `context` definition and render property remain as deprecated migration aliases. Fibel warns when either alias is used. If a definition provides both `content` and `context`, `content` takes precedence.
 
+## Publish an OpenAPI reference
+
+`openApiPages()` turns local OpenAPI 3 documents into custom pages. Each page uses the same header, navigation, and footer as a Markdown guide. You can mix the returned pages with your own components in `pages`.
+
+```ts
+import { defineFibel } from "@k2b/fibel";
+import { openApiPages } from "@k2b/fibel/openapi";
+import books from "./books.openapi.json";
+
+export default defineFibel({
+  title: "Library",
+  routing: { basePath: "/docs" },
+  pages: openApiPages({
+    apis: [{ id: "books", path: "/books/api", navTitle: "API", document: books }],
+    exampleOrigin: "https://api.example",
+  }),
+});
+```
+
+If the guide at `/books` exists, its sidebar entry shows **API** when the guide or the reference is active. The link `/docs/en/books/api?op=GET+%2Fbooks` selects `GET /books`. A reader can filter routes by method or search term and switch between **Reference**, **TypeScript**, and **cURL**. The browser only loads documentation from this site. It never prompts for credentials or calls the documented service.
+
+Give each API a unique `id` and page `path`. Use `index: { path: "/api" }` to add a searchable directory or `collection` to place the pages in a collection. The JSON download serves the complete document. Set `download` on a source to reuse a local asset such as `/assets/books.json`. Publish only specifications and examples that readers may see. Fibel follows local JSON pointers and does not fetch external references.
+
+The snippets use `exampleOrigin` in place of the deployment host and refer to `API_TOKEN` for bearer authentication. Set `tokenVariable` to change the variable name. For your own generated pages, `content: ({ href, hrefFor, basePath }) => ...` returns the Markdown source for each locale. Use `hrefFor("/books")` for a link inside the same collection.
+
 ## Choose the body layout
 
 `layout: "article"` is the default. It renders the page title, description, chips, Markdown typography, and previous/next navigation around the custom body.
@@ -201,8 +226,8 @@ const ui = await createFibelApp(
 );
 
 export default new Hono()
-  .mount("/docs", docs.fetch)
-  .mount("/ui", ui.fetch);
+  .all("/docs/*", (c) => docs.fetch(c.req.raw))
+  .all("/ui/*", (c) => ui.fetch(c.req.raw));
 ```
 
 Each instance owns its sidebar, search index, assistant context, discovery files, and path-scoped chat session. Provider and rate-limiter objects can be shared between their assistant plugins to enforce one process-wide budget.

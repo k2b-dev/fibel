@@ -133,7 +133,7 @@ export type FibelCustomPage = SidebarFields & {
   updated?: string;
   image?: string;
   layout?: FibelPageLayout;
-  content?: FibelCustomPageContent;
+  content?: FibelCustomPageContent | ((context: { href: string; basePath: string; hrefFor: (path: string) => string }) => string);
   /** @deprecated Use content. */
   context?: FibelCustomPageContext;
   render: (

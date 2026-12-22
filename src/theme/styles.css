@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../openapi/style.css";
 
 @source "../**/*.{ts,tsx,html}";
 @source "../../docs/**/*.md";
