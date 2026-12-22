@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "bun:test";
 import { createFibelApp, defaultPlugins } from "../src";
 import { buildFibelStyles } from "../src/build";
@@ -6,6 +7,24 @@ import config from "./fixture-config";
 
 describe("fibel app", () => {
   beforeAll(() => buildFibelStyles(resolveConfig(config).root, true));
+
+  // The style build turns light-dark() and a second color-mix() in one rule into values that no browser can use.
+  test("the built stylesheet keeps the colors of custom properties", async () => {
+    const css = await Bun.file(join(resolveConfig(config).root, ".fibel/public/styles.css")).text();
+    expect(css).not.toContain("--buncss-");
+    const lost = [...css.matchAll(/(--(?:api|nav)-[\w-]+):\s*currentColor/gi)].map(([, name]) => name);
+    // The rule keeps its color-mix() in the @supports block that follows.
+    expect(lost.filter((name) => !new RegExp(`${name}:\\s*color-mix`).test(css))).toEqual([]);
+  });
+
+  test("a header link can match its section in the current language", async () => {
+    const href = ({ locale }: { locale: string }) => `/${locale}/configuration`;
+    const app = await createFibelApp({ ...config, header: { links: [{ label: "Setup", href, activeWhen: href }] } });
+    const link = async (path: string) =>
+      (await (await app.fetch(new Request("http://localhost" + path))).text()).match(/<a[^>]*>\s*Setup\s*<\/a>/)?.[0];
+    expect(await link("/de/configuration")).toContain("is-active");
+    expect(await link("/de/runtime")).not.toContain("is-active");
+  });
 
   test("reader uses real article anchors and opens just the current section", async () => {
     const app = await createFibelApp({ ...config, plugins: defaultPlugins({ layout: { reader: true } }) });

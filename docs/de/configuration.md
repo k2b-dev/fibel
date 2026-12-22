@@ -3,6 +3,7 @@ title: Konfiguration
 navTitle: Konfiguration
 section: Start
 order: 2
+navIcon: icon icon-settings
 description: Konfiguriere Content-Ordner, Routen, Locales, Assets, Header, eigene Seiten, Frontmatter, Theme und Plugins.
 tags: [config, referenz]
 updated: 2026-12-13
@@ -176,7 +177,7 @@ export default defineFibel({
 });
 ```
 
-`title` ist die gemeinsame Marke und bleibt unabhängig vom Instanztitel für Metadaten und Assistent. `homeHref` und der `href` eines Links akzeptieren einen String oder eine synchrone Funktion mit `locale`, `pathname`, `basePath` und der optionalen Collection-ID `collection`. `activeWhen` markiert den exakten Präfix und seine Unterpfade als aktiv.
+`title` ist die gemeinsame Marke und bleibt unabhängig vom Instanztitel für Metadaten und Assistent. `homeHref` und der `href` eines Links akzeptieren einen String oder eine synchrone Funktion mit `locale`, `pathname`, `basePath` und der optionalen Collection-ID `collection`. `activeWhen` markiert den exakten Präfix und seine Unterpfade als aktiv. Auch hier ist eine Funktion mit demselben Kontext möglich.
 
 `search`, `themeToggle` und `mobileNavigation` sind standardmäßig `true` und lassen sich einzeln deaktivieren. `headerLinks` bleibt die kürzere locale-relative API für Links innerhalb einer einzelnen Fibel-Instanz.
 

@@ -3,6 +3,7 @@ title: Configuration
 navTitle: Configuration
 section: Start
 order: 2
+navIcon: icon icon-settings
 description: Configure content folders, routes, locales, assets, headers, custom pages, frontmatter, theme, and plugins.
 tags: [config, reference]
 updated: 2026-12-13
@@ -187,7 +188,7 @@ export default defineFibel({
 });
 ```
 
-`title` is the shared brand and stays independent from the instance title used by metadata and the assistant. `homeHref` and link `href` values accept either a string or a synchronous function receiving `locale`, `pathname`, `basePath`, and the optional `collection` ID. `activeWhen` marks a link active for the exact prefix and its descendants.
+`title` is the shared brand and stays independent from the instance title used by metadata and the assistant. `homeHref` and link `href` values accept either a string or a synchronous function receiving `locale`, `pathname`, `basePath`, and the optional `collection` ID. `activeWhen` marks a link active for the exact prefix and its descendants. It can also be a function of the same context.
 
 `search`, `themeToggle`, and `mobileNavigation` default to `true` and can be disabled individually. `headerLinks` remains the shorter locale-relative API for links inside a single Fibel instance.
 

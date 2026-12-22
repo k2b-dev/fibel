@@ -268,7 +268,7 @@ function renderConfiguredHeader(page: FibelPage, context: FibelContext, theme: T
           label: link.label,
           href,
           active: link.activeWhen
-            ? pathMatchesPrefix(page.href, link.activeWhen)
+            ? pathMatchesPrefix(page.href, resolveHeaderHref(link.activeWhen, linkContext))
             : isLocalPath(href) && normalizeSlug(href) === normalizeSlug(page.href),
         };
       })

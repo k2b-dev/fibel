@@ -54,7 +54,8 @@ export type FibelHeaderHref = string | ((context: FibelHeaderLinkContext) => str
 export type FibelHeaderLinkConfig = {
   label: string;
   href: FibelHeaderHref;
-  activeWhen?: string;
+  /** Path prefix that marks the link as active. Use a function to include the current language. */
+  activeWhen?: FibelHeaderHref;
 };
 
 export type FibelHeaderConfig = {

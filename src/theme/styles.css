@@ -418,7 +418,6 @@
   --nav-pad: .625rem;
   --icon-size: 1rem;
   --nav-rule: color-mix(in srgb, currentColor 14%, transparent);
-  --nav-muted: color-mix(in srgb, currentColor 72%, transparent);
 }
 .fibel-navigation details { margin: .125rem 0; }
 .fibel-navigation details[open] { margin-bottom: 1.25rem; }
@@ -444,7 +443,7 @@
 }
 .fibel-navigation summary { justify-content: space-between; list-style: none; cursor: pointer; }
 .fibel-navigation summary::-webkit-details-marker { display: none; }
-.fibel-navigation summary span { color: var(--nav-muted); }
+.fibel-navigation summary span { color: color-mix(in srgb, currentColor 72%, transparent); }
 .fibel-navigation details[open] summary span { transform: rotate(90deg); }
 .fibel-navigation :is(a, summary):hover { background: color-mix(in srgb, currentColor 4%, transparent); }
 .fibel-navigation :is(a, summary):focus-visible { outline: 2px solid var(--fibel-focus-ring); outline-offset: 1px; }
@@ -464,7 +463,7 @@
   padding-inline-start: .875rem;
 }
 .fibel-navigation .fibel-subnav a { min-height: 1.8rem; font-size: .8125rem; }
-.fibel-navigation .fibel-subnav a:not([aria-current]) { color: var(--nav-muted); }
+.fibel-navigation .fibel-subnav a:not([aria-current]) { color: color-mix(in srgb, currentColor 72%, transparent); }
 .fibel-navigation a.is-active { font-weight: 600; }
 .fibel-navigation a[aria-current] {
   color: inherit;

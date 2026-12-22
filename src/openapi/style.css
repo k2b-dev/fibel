@@ -3,24 +3,42 @@
 .fibel-app main:has(.api-ref) > div { max-width: none; }
 .api-ref {
   --api-face: ui-sans-serif, system-ui, sans-serif;
-  --api-selected: color-mix(in srgb, currentColor 7%, transparent);
-  --api-hover: color-mix(in srgb, currentColor 4%, transparent);
-  --api-quiet: color-mix(in srgb, currentColor 3%, transparent);
+  --api-selected: rgb(23 23 27 / 7%);
+  --api-hover: rgb(23 23 27 / 4%);
+  --api-quiet: rgb(23 23 27 / 3%);
   --api-mono: ui-monospace, monospace;
-  --api-canvas: light-dark(#fff,#09090b);
-  --api-ai-ink: light-dark(#701556,#f9a8d4);
-  --api-live: light-dark(#1c8256,#6adb9e);
-  --api-line-2: light-dark(#cfd5dd,#4a505b);
-  --api-line: light-dark(#e3e7ec,#353a43);
-  --api-muted: light-dark(#61616a,#a8adb8);
-  --api-ink-2: light-dark(#45454d,#c2c5cd);
-  --api-ink: light-dark(#17171b,#f1f2f5);
+  --api-canvas: #fff;
+  --api-ai-ink: #701556;
+  --api-live: #1c8256;
+  --api-line-2: #cfd5dd;
+  --api-line: #e3e7ec;
+  --api-muted: #61616a;
+  --api-ink-2: #45454d;
+  --api-ink: #17171b;
+  --api-change: #7923c8;
+  --api-danger: #bf2536;
   --list-pad: clamp(1rem, 1.8vw, 2rem);
   --list-width: clamp(23.125rem, 32vw, 36.25rem);
   container: api / inline-size;
   font-size: .875rem;
   line-height: 1.55;
   overflow-wrap: anywhere;
+}
+/* Each mode sets its own colors: the style build loses light-dark() and color-mix() in custom properties. */
+[data-theme="dark"] .api-ref {
+  --api-quiet: rgb(241 242 245 / 3%);
+  --api-hover: rgb(241 242 245 / 4%);
+  --api-selected: rgb(241 242 245 / 7%);
+  --api-canvas: #09090b;
+  --api-ai-ink: #f9a8d4;
+  --api-live: #6adb9e;
+  --api-line-2: #4a505b;
+  --api-line: #353a43;
+  --api-muted: #a8adb8;
+  --api-ink-2: #c2c5cd;
+  --api-ink: #f1f2f5;
+  --api-change: #d6a4ff;
+  --api-danger: #ff96a1;
 }
 .api-ref a { color: var(--fibel-accent-foreground); text-decoration: none; }
 .api-ref a:hover { text-decoration: underline; }
@@ -141,8 +159,8 @@
 .api-row > span[data-method] { grid-area: 1 / 2 / 3; font-size: .6875rem; }
 .api-ref [data-method], .api-response [data-status] { font: 500 .75rem/1.5 var(--api-mono); color: var(--fibel-accent-foreground); }
 .api-ref [data-method="GET"], .api-response [data-status^="2"] { color: color-mix(in srgb, var(--api-live) 88%, var(--api-ink)); }
-.api-ref :is([data-method="PATCH"], [data-method="PUT"]) { color: light-dark(#7923c8, #d6a4ff); }
-.api-ref [data-method="DELETE"], .api-response :is([data-status^="4"], [data-status^="5"]) { color: light-dark(#bf2536, #ff96a1); }
+.api-ref :is([data-method="PATCH"], [data-method="PUT"]) { color: var(--api-change); }
+.api-ref [data-method="DELETE"], .api-response :is([data-status^="4"], [data-status^="5"]) { color: var(--api-danger); }
 .api-ref summary, div.api-response {
   display: flex;
   align-items: center;
