@@ -6,12 +6,12 @@ import type {
   FibelCustomPage,
   FibelCustomPageContent,
   FibelPage,
-  Heading,
   PageMeta,
   ResolvedFibelConfig,
 } from "./types";
 import { navKey, pageRoute } from "./collections";
-import { resolveInside, routeFromFile, slugify, toPosix } from "./utils";
+import { pageHeadings } from "./documents";
+import { resolveInside, routeFromFile, toPosix } from "./utils";
 
 type FrontmatterValue = string | number | boolean | string[];
 type Frontmatter = Record<string, FrontmatterValue>;
@@ -53,7 +53,7 @@ export function loadPages(config: ResolvedFibelConfig): FibelPage[] {
         raw: body,
         body,
         html: "",
-        headings: extractHeadings(body),
+        headings: [],
         meta: {
           title: definition.title,
           description: definition.description,
@@ -77,11 +77,13 @@ export function loadPages(config: ResolvedFibelConfig): FibelPage[] {
   }
 
   assertUniquePageHrefs(pages);
+  for (const page of pages) page.headings = outlineHeadings(page);
   return pages.sort((a, b) => a.locale.code.localeCompare(b.locale.code) || a.meta.order - b.meta.order || a.href.localeCompare(b.href));
 }
 
 export function renderPages(context: FibelContext) {
   for (const page of context.pages) {
+    page.headings = outlineHeadings(page);
     page.html = context.services.renderMarkdown(page.body, page, context);
   }
   context.nav = buildNav(context.pages);
@@ -178,7 +180,7 @@ function loadMarkdownPages(
         raw,
         body,
         html: "",
-        headings: extractHeadings(body),
+        headings: [],
         meta: {
           title,
           description,
@@ -375,10 +377,6 @@ function assertUniquePageHrefs(pages: FibelPage[]) {
   }
 }
 
-function extractHeadings(markdown: string): Heading[] {
-  return [...markdown.matchAll(/^(#{2,4})\s+(.+)$/gm)].map((match) => ({
-    depth: match[1].length,
-    text: match[2].trim(),
-    id: slugify(match[2]),
-  }));
+function outlineHeadings(page: FibelPage) {
+  return pageHeadings(page).filter(({ depth }) => depth >= 2 && depth <= 4);
 }

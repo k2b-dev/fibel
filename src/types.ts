@@ -258,6 +258,7 @@ export type FibelServices = {
     locale: string,
     context: FibelContext,
     collection?: string,
+    limit?: number,
   ) => SearchEntry[];
 };
 
