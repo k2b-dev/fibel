@@ -302,7 +302,7 @@
 .api-list[data-app] .api-download { display: none; }
 
 @container api (width >= 50rem) {
-  .api-browser:has(.api-group[open] .api-row[aria-expanded=true]) { min-height: calc(100dvh - var(--fibel-nav-h)); }
+  .api-browser:has(.api-group[open] .api-row[aria-expanded=true]) { min-height: calc(100dvh - var(--fibel-nav-full)); }
   .api-list:has(.api-group[open] .api-row[aria-expanded=true]) { width: var(--list-width); }
   .api-pane {
     position: absolute;

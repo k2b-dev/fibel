@@ -39,7 +39,7 @@ describe("fibel app", () => {
     expect(await link("/de/runtime")).not.toContain("is-active");
   });
 
-  test("reader uses real article anchors and opens just the current section", async () => {
+  test("reader uses real article anchors and opens every section", async () => {
     const app = await createFibelApp({ ...config, plugins: defaultPlugins({ layout: { reader: true } }) });
     const html = await (await app.fetch(new Request("http://localhost/en/configuration"))).text();
     expect(html).toContain('class="fibel-outline"');
@@ -47,7 +47,7 @@ describe("fibel app", () => {
     expect(html).toContain('data-copy-heading="minimal-config"');
     expect(html).toContain('<pre tabindex="0"><code>');
     expect(html).toContain('class="fibel-jump"');
-    expect(html.match(/<details class="group" open>/g)).toHaveLength(1);
+    expect(html).not.toContain('<details class="group">');
     expect(html).toContain('href="/en/configuration" aria-current="page"');
     const outline = html.split('<aside class="fibel-outline">')[1]!.split("</aside>")[0]!;
     expect(outline).toContain('href="#minimal-config"');

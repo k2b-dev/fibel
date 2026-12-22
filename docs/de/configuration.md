@@ -31,7 +31,7 @@ export default defineFibel({
 
 ## Lange Anleitungen lesen
 
-Mit `defaultPlugins({ layout: { reader: true } })` öffnet sich in der Seitenleiste nur der aktuelle Bereich. Die Textspalte wird schmaler. Ab drei verlinkten Überschriften der zweiten Ebene erscheint in Markdown-Artikeln eine Gliederung. Auf großen Bildschirmen markiert sie den aktuellen Abschnitt. Auf kleinen Bildschirmen kannst du sie über dem Text aufklappen. Seiten in voller Breite behalten ihr eigenes Layout.
+Mit `defaultPlugins({ layout: { reader: true } })` bekommen Anleitungen eine schmalere Textspalte und eine kompakte Seitenleiste. Ab drei verlinkten Überschriften der zweiten Ebene erscheint in Markdown-Artikeln eine Gliederung. Auf großen Bildschirmen markiert sie den aktuellen Abschnitt. Auf kleinen Bildschirmen kannst du sie über dem Text aufklappen. Seiten in voller Breite behalten ihr eigenes Layout.
 
 Wenn der Kopf bereits zu allen Bereichen führt, kannst du in `layout` zusätzlich `collectionNavigation: "mobile"` setzen. Dann zeigt die Seitenleiste diese Links nur auf kleinen Bildschirmen. Bei abgeschaltetem Kopf bleiben sie immer sichtbar.
 

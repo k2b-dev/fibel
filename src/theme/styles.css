@@ -7,7 +7,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --fibel-nav-h: 4rem;
+  --fibel-nav-full: 4rem;
+  --fibel-nav-compact: 2.75rem;
+  --fibel-nav-h: var(--fibel-nav-full);
   --fibel-accent: #d69e2e;
   --fibel-accent-strong: #b7791f;
   --fibel-accent-foreground: #8a5a12;
@@ -15,6 +17,15 @@
   --fibel-accent-surface: #fffaf0;
   --fibel-focus-ring: var(--fibel-accent);
   font-family: "Aptos", "Segoe UI", "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root[data-compact-nav] {
+  --fibel-nav-h: var(--fibel-nav-compact);
+}
+
+/* A finger needs a taller header than a mouse. */
+@media (min-width: 64rem) and (pointer: fine) {
+  :root { --fibel-nav-compact: 2.25rem; }
 }
 
 .dark {
@@ -29,7 +40,8 @@
   html {
     /* A short page keeps the room for a scrollbar, so the right column stays in place too. */
     scrollbar-gutter: stable;
-    scroll-padding-top: calc(var(--fibel-nav-h) + 1.5rem);
+    /* A jump ends below the small header. */
+    scroll-padding-top: calc(var(--fibel-nav-compact) + 1.5rem);
   }
 
   body {
@@ -72,6 +84,37 @@
 }
 
 @layer components {
+  .fibel-topbar {
+    height: var(--fibel-nav-h);
+    margin-bottom: calc(var(--fibel-nav-full) - var(--fibel-nav-h));
+  }
+
+  .fibel-topbar .fibel-brand {
+    @apply text-2xl md:text-[2rem];
+  }
+
+  .fibel-topbar :is(.fibel-search-button, .fibel-control-icon-button, .fibel-icon-button, [data-locale-trigger]) {
+    max-height: calc(var(--fibel-nav-h) - .5rem);
+  }
+
+  .fibel-topbar .fibel-control-icon-button {
+    width: auto;
+    aspect-ratio: 1;
+  }
+
+  [data-compact-nav] .fibel-topbar .fibel-brand {
+    font-size: 1.375rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .fibel-topbar, .fibel-topbar :is(.fibel-brand, .fibel-control-icon-button, .fibel-search-button, [data-locale-trigger]) {
+      transition: height .16s ease, max-height .16s ease, margin .16s ease, font-size .16s ease, background-color .15s, border-color .15s, color .15s;
+    }
+    @media (min-width: 64rem) {
+      .fibel-sidebar, .fibel-outline, .api-detail { transition: top .16s ease, height .16s ease, max-height .16s ease, margin .16s ease; }
+    }
+  }
+
   .fibel-icon-button {
     @apply inline-grid h-10 w-10 place-items-center rounded-md text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-950 dark:text-zinc-300 dark:hover:bg-white/10 dark:hover:text-white;
   }
@@ -95,7 +138,7 @@
   }
 
   .fibel-header-link {
-    @apply inline-flex h-16 items-center border-b-2 border-transparent pt-0.5 leading-none text-zinc-700 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white;
+    @apply inline-flex h-full items-center border-b-2 border-transparent pt-0.5 leading-none text-zinc-700 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white;
   }
 
   .fibel-header-link.is-active {
@@ -285,19 +328,27 @@
   }
 
   .fibel-prose .fibel-table-scroll {
-    @apply w-full overflow-x-auto rounded-lg border border-slate-200 dark:border-white/10;
+    @apply w-full overflow-x-auto border border-zinc-200 dark:border-white/10;
   }
 
   .fibel-prose .fibel-table-scroll table {
-    @apply w-full min-w-max border-collapse text-sm;
+    @apply w-full min-w-max border-collapse text-sm md:min-w-0;
   }
 
   .fibel-prose th {
-    @apply bg-slate-100 px-3 py-2 text-left font-semibold text-slate-900 dark:bg-white/10 dark:text-white;
+    @apply bg-zinc-50 px-3 py-2 text-left font-medium text-zinc-900 dark:bg-white/5 dark:text-white;
   }
 
   .fibel-prose td {
-    @apply border-t border-slate-200 px-3 py-2 dark:border-white/10;
+    @apply border-t border-zinc-200 px-3 py-2 dark:border-white/10;
+  }
+
+  .fibel-prose :is(th, td) + :is(th, td) {
+    @apply border-l border-l-zinc-200 dark:border-l-white/10;
+  }
+
+  .fibel-prose tbody tr:hover {
+    background: color-mix(in srgb, currentColor 3%, transparent);
   }
 
   .fibel-sidebar[data-open="true"] {
@@ -483,7 +534,9 @@
 .fibel-reader main > article { min-width: 0; max-width: 46rem; }
 .fibel-reader-grid > main > article > div:first-child > h1 { font-size: clamp(2rem, 3vw, 2.65rem); line-height: 1.16; letter-spacing: -.04em; }
 .fibel-reader-grid > main > article > div:first-child > p { font-size: 1.06rem; line-height: 1.65; margin-top: .8rem; }
-.fibel-reader-grid > main > article .page-chip { border: none; background: none; padding: 0; font-size: .78rem; font-weight: 400; color: inherit; opacity: .75; }
+.fibel-reader-grid > main > article .page-chip { border: none; background: none; padding: 0; font-size: .78rem; font-weight: 400; color: color-mix(in srgb, currentColor 75%, transparent); }
+.fibel-reader-grid > main > article .page-chip > svg,
+.fibel-reader-grid > main > article .page-chip-action:not([data-copied], [data-copy-error]) { color: var(--fibel-accent); }
 .fibel-reader-grid > main > article .page-chip-accent { display: none; }
 .fibel-reader-grid > main > article .fibel-prose { font-size: 1rem; line-height: 1.75; overflow-wrap: anywhere; }
 .fibel-reader-grid > main > article .fibel-prose > :is(p, ul, ol, blockquote) { max-width: 72ch; }
@@ -516,6 +569,8 @@
   .fibel-reader-grid { grid-template-columns: 17rem minmax(0,1fr); }
   /* The labels line up with the logo, whose header has 2rem of padding. */
   .fibel-reader .fibel-sidebar { padding-inline-start: calc(2rem - .625rem); }
+  /* The sidebar grows as the header shrinks. The page keeps its length. */
+  .fibel-sidebar { margin-bottom: calc(var(--fibel-nav-h) - var(--fibel-nav-full)); }
   .fibel-reader-grid > main:has(> article) { padding: 2.8rem clamp(2rem,4vw,4rem); }
 }
 @media (min-width: 75rem) {

@@ -41,8 +41,8 @@ export function renderFibelHeader(options: RenderFibelHeaderOptions) {
     mobileNavigation = true,
   } = options;
 
-  return `<header class="fibel-topbar sticky top-0 z-40 border-b border-zinc-200 bg-white/92 backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/90">
-      <div class="relative grid h-16 grid-cols-[auto_1fr_auto] items-center gap-3 px-4 md:flex md:gap-5 md:px-5 lg:px-8">
+  return `<header class="fibel-topbar sticky top-0 z-40 border-b border-zinc-200 bg-white/98 backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/98">
+      <div class="relative grid h-full grid-cols-[auto_1fr_auto] items-center gap-3 px-4 md:flex md:gap-5 md:px-5 lg:px-8">
         ${
           mobileNavigation
             ? `<button class="fibel-icon-button lg:hidden" type="button" data-nav-toggle aria-label="Open navigation" aria-expanded="false">
@@ -51,7 +51,7 @@ export function renderFibelHeader(options: RenderFibelHeaderOptions) {
         </button>`
             : ""
         }
-        <a class="fibel-brand absolute left-1/2 flex min-w-0 -translate-x-1/2 items-center text-2xl font-medium leading-[1.3] tracking-tight md:static md:translate-x-0 md:text-[2rem]" href="${escapeHtml(homeHref)}">
+        <a class="fibel-brand absolute left-1/2 flex min-w-0 -translate-x-1/2 items-center font-medium leading-[1.3] tracking-tight md:static md:translate-x-0" href="${escapeHtml(homeHref)}">
           ${options.logo ? `<img class="fibel-logo" width="24" height="24" src="${escapeHtml(options.logo)}" alt="">` : ""}<span class="max-w-[calc(100vw-9.5rem)] truncate md:max-w-none">${escapeHtml(title)}</span>${options.logo ? "" : '<span class="ml-0.5 opacity-80">|</span>'}
         </a>
         ${renderLinks(links)}
@@ -90,7 +90,7 @@ export function renderFibelHeader(options: RenderFibelHeaderOptions) {
 
 function renderLinks(links: FibelHeaderLink[]) {
   if (links.length === 0) return "";
-  return `<nav class="hidden items-center gap-7 text-[15px] text-zinc-700 dark:text-zinc-300 md:flex">
+  return `<nav class="hidden h-full items-center gap-7 text-[15px] text-zinc-700 dark:text-zinc-300 md:flex">
     ${links
       .map(
         (link) =>
