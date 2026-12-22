@@ -1,3 +1,4 @@
+import { headingCopy } from "./markdown";
 import { renderFibelHeader } from "../layout";
 import { navKey, pageRoute, sameDocument } from "../collections";
 import type {
@@ -21,6 +22,8 @@ export type LayoutOptions = {
   reader?: boolean;
   /** Use mobile when the header already links to every collection. */
   collectionNavigation?: "always" | "mobile";
+  /** Open every section except the ones listed here. The current section always opens. */
+  collapsedSections?: readonly string[];
 };
 
 export function layoutPlugin(options: LayoutOptions = {}): FibelPlugin {
@@ -84,11 +87,15 @@ function renderDocument(
     config.seo.favicon ??
     joinUrl(config.routing.basePath, config.routing.internalPath, "favicon.svg");
   const searchUrl = joinUrl(config.routing.basePath, config.routing.internalPath, "search");
+  const accent = config.theme.accent;
+  const colors = accent
+    ? `;--fibel-accent:light-dark(${accent.light},${accent.dark});--fibel-accent-strong:var(--fibel-accent);--fibel-accent-foreground:var(--fibel-accent);--fibel-accent-foreground-strong:var(--fibel-accent);--fibel-accent-surface:color-mix(in srgb,var(--fibel-accent) 9%,transparent)`
+    : "";
   const canonical = config.siteUrl ? `${config.siteUrl}${page.href}` : page.href;
   const title = page.meta.title === config.title ? page.meta.title : `${page.meta.title} - ${config.title}`;
 
   return `<!doctype html>
-<html lang="${page.locale.code}" dir="${page.locale.dir ?? "ltr"}" class="${theme}" data-theme="${theme}" style="color-scheme:${theme}${options.header === false ? ";--fibel-nav-h:0rem" : ""}">
+<html lang="${page.locale.code}" dir="${page.locale.dir ?? "ltr"}" class="${theme}" data-theme="${theme}" style="color-scheme:${theme}${colors}${options.header === false ? ";--fibel-nav-h:0rem" : ""}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -172,7 +179,7 @@ function renderShell(
       <div class="fixed inset-x-0 bottom-0 ${backdropTop} z-40 hidden bg-zinc-950/20 backdrop-blur-[1px] lg:hidden" data-sidebar-backdrop></div>
       <aside class="fibel-sidebar fixed bottom-0 left-0 ${sidebarPosition} z-50 w-80 -translate-x-full overflow-y-auto border-r border-zinc-200 bg-white p-5 pt-6 transition-transform dark:border-white/10 dark:bg-zinc-950 lg:sticky lg:z-20 lg:w-auto lg:translate-x-0 lg:pt-9" data-sidebar data-sidebar-scroll-key="${escapeHtml(sidebarScrollKey)}">
         ${renderCollectionNav(page, context, headerVisible && options.collectionNavigation === "mobile")}
-        ${renderNav(nav, page, reader)}
+        ${renderNav(nav, page, options)}
       </aside>
       ${renderSidebarScrollRestore()}
       ${renderMain(page, context, body, outline)}
@@ -224,7 +231,7 @@ function renderMain(page: FibelPage, context: FibelContext, body: string, outlin
   return `<main class="min-w-0 px-5 py-10 sm:px-10 lg:px-20 lg:py-14">
         <article class="mx-auto max-w-4xl">
           <div class="mb-9">
-            <h1 class="text-[2.6rem] font-semibold leading-tight tracking-[-0.01em] text-zinc-900 dark:text-white md:text-5xl">${escapeHtml(page.meta.title)}</h1>
+            <h1 id="page-title" class="heading-anchor text-[2.6rem] font-semibold leading-tight tracking-[-0.01em] text-zinc-900 dark:text-white md:text-5xl">${escapeHtml(page.meta.title)}${headingCopy("page-title", page.meta.title)}</h1>
             <p class="mt-5 max-w-3xl text-[1.15rem] leading-8 text-zinc-600 dark:text-zinc-300">${escapeHtml(page.meta.description)}</p>
             ${renderPageActions(page)}
           </div>
@@ -280,6 +287,7 @@ function renderConfiguredHeader(page: FibelPage, context: FibelContext, theme: T
 
   return renderFibelHeader({
     title: header.title ?? config.title,
+    logo: header.logo && resolveHeaderHref(header.logo, linkContext),
     homeHref: resolveHeaderHref(
       header.homeHref ??
         (() =>
@@ -312,27 +320,55 @@ function pathMatchesPrefix(pathname: string, prefix: string) {
   return path === normalizedPrefix || path.startsWith(`${normalizedPrefix}/`);
 }
 
-function renderNav(nav: NavSection[], page: FibelPage, reader: boolean) {
-  return `<nav class="space-y-5 text-sm">
-    ${nav
-      .map(
-        (section) => `<details class="group"${!reader || section.pages.some((entry) => entry.id === page.id) ? " open" : ""}>
-          <summary class="flex cursor-pointer list-none items-center justify-between rounded-md px-1 py-1.5 text-[1.05rem] font-bold text-zinc-800 hover:text-zinc-950 dark:text-zinc-200 dark:hover:text-white">
-            ${escapeHtml(section.label)}
-            <span class="grid h-6 w-6 place-items-center text-zinc-400 transition group-open:rotate-90">${sectionChevronIcon()}</span>
-          </summary>
-          <div class="mt-2 space-y-1">
-            ${section.pages
-              .map((item) => {
-                const active = item.id === page.id;
-                return `<a class="fibel-sidebar-link ${active ? "is-active font-semibold text-zinc-950 dark:text-white" : "border-transparent text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"} block border-l-2 py-1.5 pl-4 text-[0.98rem] leading-6" href="${item.href}"${active ? ' aria-current="page"' : ""}>${escapeHtml(item.meta.navTitle)}</a>`;
-              })
-              .join("")}
-          </div>
-        </details>`,
-      )
-      .join("")}
-  </nav>`;
+function renderNav(nav: NavSection[], page: FibelPage, options: LayoutOptions) {
+  const pages = nav.flatMap((section) => section.pages);
+  const bySlug = new Map(pages.map((item) => [item.slug, item]));
+  const children = new Map<string, FibelPage[]>();
+  for (const item of pages) {
+    const parent = item.meta.navParent;
+    if (!parent || !bySlug.has(parent)) continue;
+    const siblings = children.get(parent) ?? [];
+    siblings.push(item);
+    children.set(parent, siblings);
+  }
+  const active = new Set<FibelPage>();
+  let current = bySlug.get(page.slug);
+  while (current && !active.has(current)) {
+    active.add(current);
+    current = current.meta.navParent ? bySlug.get(current.meta.navParent) : undefined;
+  }
+
+  function child(item: FibelPage, label = item.meta.navTitle) {
+    const mark = item === page ? ' aria-current="page"' : active.has(item) && !item.meta.navOverview ? ' aria-current="location"' : "";
+    return `<a href="${escapeHtml(item.href)}"${mark}>${escapeHtml(label)}</a>`;
+  }
+
+  function link(item: FibelPage, section = false) {
+    const { navTitle, navIcon, navOverview } = item.meta;
+    const icon = navIcon ? `<i class="${escapeHtml(navIcon)}" aria-hidden="true"></i>` : "";
+    const branch = active.has(item) ? children.get(item.slug) : undefined;
+    const overview = branch && navOverview;
+    const mark = item === page && !overview ? ' aria-current="page"' : "";
+    const className = section ? "fibel-section-link" : "fibel-sidebar-link";
+    const anchor = `<a class="${className}${active.has(item) ? " is-active" : ""}" href="${escapeHtml(item.href)}"${mark}${branch ? " data-parent" : ""}>${icon}${escapeHtml(navTitle)}</a>`;
+    if (!branch) return anchor;
+    const links = branch.sort((a, b) => a.meta.order - b.meta.order).map((entry) => child(entry));
+    if (overview) links.unshift(child(item, overview));
+    return `${anchor}<nav class="fibel-subnav" aria-label="${escapeHtml(navTitle)}">${links.join("")}</nav>`;
+  }
+
+  return `<nav class="fibel-navigation">${nav.map(({ label, pages }) => {
+    const roots = pages.filter((entry) => !entry.meta.navParent || !bySlug.has(entry.meta.navParent));
+    if (!roots.length) return "";
+    // A section with its own landing page is a link, never a toggle around that same link.
+    if (roots.length === 1 && roots[0].meta.navTitle === label) return link(roots[0], true);
+    const folded = options.collapsedSections?.includes(label) ?? options.reader;
+    const open = !folded || roots.some((entry) => active.has(entry));
+    return `<details class="group"${open ? " open" : ""}>
+      <summary>${escapeHtml(label)}<span aria-hidden="true">${sectionChevronIcon()}</span></summary>
+      <div>${roots.map((item) => link(item)).join("")}</div>
+    </details>`;
+  }).join("")}</nav>`;
 }
 
 function renderCollectionNav(page: FibelPage, context: FibelContext, mobileOnly: boolean) {

@@ -53,6 +53,9 @@ export function loadPages(config: ResolvedFibelConfig): FibelPage[] {
           title: definition.title,
           description: definition.description,
           navTitle: definition.navTitle ?? definition.title,
+          navParent: definition.navParent,
+          navIcon: definition.navIcon,
+          navOverview: definition.navOverview,
           section: definition.section ?? "Guide",
           order: definition.order ?? 100,
           hidden: definition.hidden ?? false,
@@ -93,6 +96,7 @@ export function buildNav(pages: FibelPage[]) {
 
   const nav = new Map();
   for (const [locale, sections] of byLocale) {
+    resolveParents([...sections.values()].flat());
     nav.set(
       locale,
       [...sections.entries()].map(([label, sectionPages]) => ({
@@ -102,6 +106,29 @@ export function buildNav(pages: FibelPage[]) {
     );
   }
   return nav;
+}
+
+// Keep the full page list for search, source links, pagers and llms.txt. Only
+// the sidebar follows parent links, always within the same locale and collection.
+function resolveParents(pages: FibelPage[]) {
+  const bySlug = new Map(pages.map((page) => [page.slug, page]));
+  for (const page of pages) {
+    const parent = page.slug.slice(0, page.slug.lastIndexOf("/"));
+    if (parent && bySlug.has(parent)) page.meta.navParent ??= parent;
+  }
+  const resolved = new Set<FibelPage>();
+  for (const page of pages) {
+    const path = new Set<FibelPage>();
+    let node = page;
+    while (node.meta.navParent && !resolved.has(node)) {
+      if (path.has(node)) throw new Error(`Circular navParent at ${node.href}`);
+      path.add(node);
+      const parent = bySlug.get(node.meta.navParent);
+      if (!parent) throw new Error(`Unknown navParent "${node.meta.navParent}" at ${node.href}`);
+      node = parent;
+    }
+    for (const entry of path) resolved.add(entry);
+  }
 }
 
 function loadMarkdownPages(
@@ -151,6 +178,9 @@ function loadMarkdownPages(
           title,
           description,
           navTitle: stringValue(data.navTitle) ?? title,
+          navParent: stringValue(data.navParent),
+          navIcon: stringValue(data.navIcon),
+          navOverview: stringValue(data.navOverview),
           section: stringValue(data.section) ?? "Guide",
           order: numberValue(data.order) ?? 100,
           hidden: booleanValue(data.hidden) ?? false,

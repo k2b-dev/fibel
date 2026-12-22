@@ -196,6 +196,7 @@ export default defineFibel({
   routing: { basePath: "/ui" },
   header: {
     title: "Cloud",
+    logo: ({ basePath }) => `${basePath}/assets/logo.svg`,
     homeHref: ({ locale }) => `/${locale}`,
     links: [
       {
@@ -240,6 +241,9 @@ Supported frontmatter fields:
 
 - `title`: Page title used for the heading, metadata, and search.
 - `navTitle`: Short title used in navigation.
+- `navIcon`: CSS classes for a decorative icon next to a page name. Supply the icon stylesheet with the site.
+- `navOverview`: Label for the parent page as the first link in its own list, such as **Overview**.
+- `navParent`: Parent slug within the same language and collection. Fibel infers `/notes` for `/notes/guide` when both pages exist. Set this only when the URL and the navigation differ.
 - `section`: Sidebar section label.
 - `order`: Numeric sort order inside a locale and section.
 - `description`: SEO description and page summary.

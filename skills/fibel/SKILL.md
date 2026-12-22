@@ -132,6 +132,14 @@ description. Do not add an `index.md` to that collection because the plugin
 owns its root. Posts remain available to search, Assistant, MCP, raw Markdown,
 and `llms.txt`.
 
+Use the shared sidebar for Markdown and custom pages. Fibel groups
+`/notes/guide` under `/notes` automatically. Set `navParent` to a visible
+slug in the same collection and language when paths differ. `navOverview`
+adds a label for the parent in its list. `navIcon` takes icon classes
+from the site. Select the initial closed groups with
+`layout.collapsedSections` and let the current URL open the active branch.
+Use `header.logo` and `header.links` for branding and site navigation.
+
 ## Custom application pages
 
 Use `pages` when the visible body comes from the host application but search

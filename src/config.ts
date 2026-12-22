@@ -40,6 +40,11 @@ export function resolveConfig(config: FibelConfig): ResolvedFibelConfig {
   const content = config.content ?? "docs";
   const assets = config.assets ?? "assets";
   const collections = resolveCollections(config);
+  const color = config.theme?.accent;
+  const accent = typeof color === "string" ? { light: color, dark: color } : color;
+  if (accent !== undefined && ![accent.light, accent.dark].every((value) => typeof value === "string" && /^#[a-f0-9]{6}$/i.test(value))) {
+    throw new Error("theme.accent requires a #rrggbb color in each mode.");
+  }
   const locales = config.locales?.length
     ? config.locales
     : inferLocales(
@@ -88,6 +93,7 @@ export function resolveConfig(config: FibelConfig): ResolvedFibelConfig {
     locales,
     defaultLocale,
     theme: {
+      accent,
       defaultMode: config.theme?.defaultMode ?? "light",
       cookieName: config.theme?.cookieName ?? "fibel_theme",
     },

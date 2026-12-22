@@ -659,7 +659,7 @@ describe("assistant plugin", () => {
     expect(html).toContain("<h1>Small</h1>");
     expect(html).toContain("<strong>bold</strong>");
     expect(html).toContain('<a href="/en" target="_blank" rel="noreferrer noopener">docs</a>');
-    expect(html).toContain('<div class="fibel-table-scroll"><table>');
+    expect(html).toContain('<div class="fibel-table-scroll" tabindex="0"><table>');
     expect(html).not.toContain('href="javascript:');
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
     expect(html).not.toContain("<script>");

@@ -225,6 +225,30 @@ image: /assets/configuration.png
 
 Every field is optional. `title` is the page title; without it Fibel uses the first `#` heading, then a title-cased version of the slug. `navTitle` is the sidebar label and defaults to the title. `section` selects the sidebar group and defaults to `Guide`. `order` sorts pages within a locale and defaults to `100`. `description` is used for SEO, search, and the intro; without it Fibel takes the first paragraph, shortened to 180 characters, and falls back to the site description. `hidden` removes a page from navigation, pagination, the site's own search, `llms.txt`, and the sitemap, and marks it as `noindex`. The page stays reachable at its URL, which is what makes it useful for pages linked only from the footer. `tags` are displayed as chips. `date` is the publication date and fills `article:published_time`; `authors` lists the authors. `updated` displays an update date and fills `article:modified_time`. `image` overrides the social preview image for this page.
 
+## Sidebar
+
+Markdown and custom pages use the same header, navigation and footer.
+Set `header.logo` to an image URL or a function that builds one from
+`basePath`. The title names the link.
+
+The current URL determines which page shows its children. For example,
+`/notes/guide` appears under `/notes` when both pages exist. The collection
+index stays separate. Set `navParent: /notes` to put another page in that
+list. The parent must be visible in the same collection and language.
+Deeper links highlight their section in the list. Search and Markdown
+exports still include the individual pages.
+
+Use `navOverview: Overview` to include the parent as the first child.
+`navIcon` accepts decorative icon classes from your own stylesheet. A section
+whose only top-level page has the same navigation title becomes a direct link.
+Use `layout.collapsedSections` in `defaultPlugins` to start selected sections
+closed. The one containing the current page always opens.
+
+Set `theme.accent` to a six-digit hex color such as `"#1b5fd9"` to match links,
+icons and focus rings to your site. For dark backgrounds, choose a lighter
+color with `theme: { accent: { light: "#1b5fd9", dark: "#74abff" } }`.
+The same color is available in custom pages as `var(--fibel-accent)`.
+
 ## Custom pages
 
 `pages` registers application-rendered routes alongside Markdown files. Page metadata follows the same navigation, search, SEO, and visibility rules. Optional `context` supplies the Markdown returned by raw routes and read by search and the assistant. In collection mode, `collection` selects the owning collection and otherwise falls back to `defaultCollection`.

@@ -11,6 +11,9 @@ describe("fibel app", () => {
     const app = await createFibelApp({ ...config, plugins: defaultPlugins({ layout: { reader: true } }) });
     const html = await (await app.fetch(new Request("http://localhost/en/configuration"))).text();
     expect(html).toContain('class="fibel-outline"');
+    expect(html).toContain('data-copy-heading="page-title"');
+    expect(html).toContain('data-copy-heading="minimal-config"');
+    expect(html).toContain('<pre tabindex="0"><code>');
     expect(html).toContain('class="fibel-jump"');
     expect(html.match(/<details class="group" open>/g)).toHaveLength(1);
     expect(html).toContain('href="/en/configuration" aria-current="page"');
@@ -162,7 +165,7 @@ describe("fibel app", () => {
     const html = await (await app.fetch(new Request("http://localhost/en/theme"))).text();
     const styles = await (await app.fetch(new Request("http://localhost/_fibel/styles.css"))).text();
 
-    expect(html).toContain('<div class="fibel-table-scroll"><table>');
+    expect(html).toContain('<div class="fibel-table-scroll" tabindex="0"><table>');
     expect(styles).toMatch(/\.fibel-prose \.fibel-table-scroll\{[^}]*overflow-x:auto/);
     expect(styles).toMatch(/\.fibel-prose \.fibel-table-scroll table\{[^}]*width:100%/);
     expect(styles).toMatch(/\.fibel-prose \.fibel-table-scroll table\{[^}]*min-width:max-content/);
