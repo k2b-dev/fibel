@@ -676,8 +676,6 @@ describe("assistant plugin", () => {
       "```sql\nSELECT id FROM users WHERE email = $1;\n```\n\n```sh\nif [ $USER ]; then echo \"ok\"; fi\n```",
     );
 
-    expect(html).toContain('<span class="code-language">sql</span>');
-    expect(html).toContain('<span class="code-language">sh</span>');
     expect(html).toContain('class="code-copy-icon"');
     expect(html).not.toContain("code-copy-label");
     expect(html).toContain('<span class="hl-keyword">SELECT</span>');

@@ -73,6 +73,12 @@ Fibel exposes its UI accent as semantic CSS custom properties. A host stylesheet
 
 The defaults preserve Fibel's amber palette. Dark mode supplies matching defaults through `.dark`; a host can override that selector separately when its dark palette needs different values.
 
+## Code colors
+
+Code blocks use the colors of GitHub Light in light mode and GitHub Dark in dark mode. This applies to pages, the API reference, and assistant answers.
+
+To change them, override `--fibel-code-surface`, `--fibel-code-ink`, `--fibel-code-comment`, `--fibel-code-keyword`, `--fibel-code-string`, `--fibel-code-constant`, `--fibel-code-function`, `--fibel-code-variable`, or `--fibel-code-tag` in `:root` and `.dark`.
+
 ## Custom themes
 
 A custom layout plugin can keep using the theme service. This preserves no-flicker behavior while replacing structure, colors, and components.

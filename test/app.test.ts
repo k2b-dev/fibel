@@ -17,6 +17,19 @@ describe("fibel app", () => {
     expect(lost.filter((name) => !new RegExp(`${name}:\\s*color-mix`).test(css))).toEqual([]);
   });
 
+  // A centered shell moves the navigation between pages that need different widths.
+  test("header, columns and footer use the full window on every page", async () => {
+    const css = await Bun.file(join(resolveConfig(config).root, ".fibel/public/styles.css")).text();
+    expect([...css.matchAll(/\.fibel-reader-grid[^{},>]*\{([^}]*)\}/g)].filter(([, rules]) => /max-width|margin/.test(rules!))).toEqual([]);
+    const app = await createFibelApp({ ...config, plugins: defaultPlugins({ layout: { reader: true } }) });
+    const html = await (await app.fetch(new Request("http://localhost/en/runtime"))).text();
+    for (const shell of [/fibel-topbar[^>]*>\s*<div class="([^"]*)"/, /class="([^"]*fibel-reader-grid[^"]*)"/, /data-fibel-footer>\s*<div class="([^"]*)"/]) {
+      const classes = html.match(shell)?.[1];
+      expect(classes).toBeString();
+      expect(classes).not.toMatch(/mx-auto|max-w-/);
+    }
+  });
+
   test("a header link can match its section in the current language", async () => {
     const href = ({ locale }: { locale: string }) => `/${locale}/configuration`;
     const app = await createFibelApp({ ...config, header: { links: [{ label: "Setup", href, activeWhen: href }] } });
@@ -26,7 +39,7 @@ describe("fibel app", () => {
     expect(await link("/de/runtime")).not.toContain("is-active");
   });
 
-  test("reader uses real article anchors and opens just the current section", async () => {
+  test("reader uses real article anchors and opens every section", async () => {
     const app = await createFibelApp({ ...config, plugins: defaultPlugins({ layout: { reader: true } }) });
     const html = await (await app.fetch(new Request("http://localhost/en/configuration"))).text();
     expect(html).toContain('class="fibel-outline"');
@@ -34,7 +47,7 @@ describe("fibel app", () => {
     expect(html).toContain('data-copy-heading="minimal-config"');
     expect(html).toContain('<pre tabindex="0"><code>');
     expect(html).toContain('class="fibel-jump"');
-    expect(html.match(/<details class="group" open>/g)).toHaveLength(1);
+    expect(html).not.toContain('<details class="group">');
     expect(html).toContain('href="/en/configuration" aria-current="page"');
     const outline = html.split('<aside class="fibel-outline">')[1]!.split("</aside>")[0]!;
     expect(outline).toContain('href="#minimal-config"');

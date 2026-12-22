@@ -1,4 +1,4 @@
-import { highlight } from "@k2b/stdlib";
+import { highlightCode } from "../highlight";
 import { headingCopy } from "../plugins/markdown";
 import { escapeHtml as escape } from "../utils";
 import { type Api, type ApiOperation, entries, record, resolveRef, text } from "./catalog";
@@ -86,9 +86,8 @@ function examples(api: Api, op: ApiOperation) {
   const snippets = requestExamples(api, op);
   const samples = (["ts", "curl"] as const).map((language) => {
     const label = language === "ts" ? "TypeScript" : "cURL";
-    const format = language === "ts" ? highlight.presets.code : highlight.presets.shell;
     return `<div class="api-sample" data-language="${language}">${copy(label)}
-      <pre role="region" tabindex="0" aria-label="${label} example"><code>${format(snippets[language])}</code></pre></div>`;
+      <pre role="region" tabindex="0" aria-label="${label} example"><code>${highlightCode(snippets[language], language === "ts" ? "ts" : "sh")}</code></pre></div>`;
   });
   return `<div class="api-code"><p>Replace <code>${escape(new URL(api.origin).host)}</code> and the example values.${
     snippets.bearer ? ` Set <code>${escape(api.tokenVariable)}</code> in your environment.` : ""
@@ -127,7 +126,7 @@ export function operation(api: Api, op: ApiOperation, download: string) {
       ${responses ? heading("responses", "Responses") + responses : ""}
       <details class="api-response api-source">
         <summary>${icon("braces")} OpenAPI source</summary>
-        <pre tabindex="0"><code>${escape(JSON.stringify(op.operation, null, 2))}</code></pre>
+        <pre tabindex="0"><code>${highlightCode(JSON.stringify(op.operation, null, 2), "json")}</code></pre>
       </details>
     </div>
     <a class="api-download" href="${escape(download)}" download="${api.id}.json">${icon("download")} ${escape(api.name)} OpenAPI JSON</a>`;

@@ -19,6 +19,12 @@ document.querySelectorAll("[data-theme-toggle]").forEach((button) => {
   button.addEventListener("click", () => setTheme(root.classList.contains("dark") ? "light" : "dark"));
 });
 
+// The header gets smaller inside the space it reserves, so the text below never moves.
+const compactHeader = () => root.toggleAttribute("data-compact-nav", window.scrollY >= 24);
+compactHeader();
+window.addEventListener("scroll", compactHeader, { passive: true });
+window.addEventListener("pageshow", compactHeader);
+
 const outline = document.querySelector(".fibel-outline");
 if (outline) {
   const links = [...document.querySelectorAll(".fibel-outline a")];

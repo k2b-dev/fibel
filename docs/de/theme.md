@@ -73,6 +73,12 @@ Fibel stellt den UI-Akzent über semantische CSS Custom Properties bereit. Ein n
 
 Die Standardwerte erhalten die gelbe Fibel-Palette. Dark Mode setzt passende Standardwerte über `.dark`; bei abweichender dunkler Palette kann ein Host diesen Selektor separat überschreiben.
 
+## Codefarben
+
+Codeblöcke nutzen im hellen Modus die Farben von GitHub Light und im dunklen Modus die von GitHub Dark. Das gilt für Seiten, die API-Referenz und Antworten des Assistenten.
+
+Überschreibe zum Ändern `--fibel-code-surface`, `--fibel-code-ink`, `--fibel-code-comment`, `--fibel-code-keyword`, `--fibel-code-string`, `--fibel-code-constant`, `--fibel-code-function`, `--fibel-code-variable` oder `--fibel-code-tag` in `:root` und `.dark`.
+
 ## Eigene Themes
 
 Ein eigenes Layout-Plugin kann den Theme-Service weiterverwenden. So bleibt das flickerfreie Verhalten erhalten, während Struktur, Farben und Komponenten ersetzt werden.

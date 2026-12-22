@@ -96,7 +96,7 @@ function renderDocument(
   const title = page.meta.title === config.title ? page.meta.title : `${page.meta.title} - ${config.title}`;
 
   return `<!doctype html>
-<html lang="${page.locale.code}" dir="${page.locale.dir ?? "ltr"}" class="${theme}" data-theme="${theme}" style="color-scheme:${theme}${colors}${options.header === false ? ";--fibel-nav-h:0rem" : ""}">
+<html lang="${page.locale.code}" dir="${page.locale.dir ?? "ltr"}" class="${theme}" data-theme="${theme}" style="color-scheme:${theme}${colors}${options.header === false ? ";--fibel-nav-full:0rem;--fibel-nav-compact:0rem" : ""}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -159,10 +159,6 @@ function renderShell(
   const header = context.config.header;
   const searchEnabled = header.search !== false;
   const themeToggle = header.themeToggle !== false;
-  const sidebarPosition = headerVisible
-    ? "top-16 lg:top-16 lg:h-[calc(100vh-4rem)]"
-    : "top-0 lg:top-0 lg:h-screen";
-  const backdropTop = headerVisible ? "top-16" : "top-0";
   const sidebarScrollKey = [
     "fibel-sidebar",
     context.config.routing.basePath || "/",
@@ -176,9 +172,9 @@ function renderShell(
   return `<div class="fibel-app min-h-screen${reader ? " fibel-reader" : ""}">
     ${headerVisible ? renderConfiguredHeader(page, context, theme) : ""}
 
-    <div class="mx-auto grid max-w-[120rem] grid-cols-1 lg:grid-cols-[19rem_minmax(0,1fr)]${reader ? " fibel-reader-grid" : ""}">
-      <div class="fixed inset-x-0 bottom-0 ${backdropTop} z-40 hidden bg-zinc-950/20 backdrop-blur-[1px] lg:hidden" data-sidebar-backdrop></div>
-      <aside class="fibel-sidebar fixed bottom-0 left-0 ${sidebarPosition} z-50 w-80 -translate-x-full overflow-y-auto border-r border-zinc-200 bg-white p-5 pt-6 transition-transform dark:border-white/10 dark:bg-zinc-950 lg:sticky lg:z-20 lg:w-auto lg:translate-x-0 lg:pt-9" data-sidebar data-sidebar-scroll-key="${escapeHtml(sidebarScrollKey)}">
+    <div class="grid grid-cols-1 lg:grid-cols-[19rem_minmax(0,1fr)]${reader ? " fibel-reader-grid" : ""}">
+      <div class="fixed inset-x-0 bottom-0 top-[var(--fibel-nav-h)] z-40 hidden bg-zinc-950/20 backdrop-blur-[1px] lg:hidden" data-sidebar-backdrop></div>
+      <aside class="fibel-sidebar fixed bottom-0 left-0 top-[var(--fibel-nav-h)] z-50 lg:h-[calc(100dvh-var(--fibel-nav-h))] w-80 -translate-x-full overflow-y-auto border-r border-zinc-200 bg-white p-5 pt-6 transition-transform dark:border-white/10 dark:bg-zinc-950 lg:sticky lg:z-20 lg:w-auto lg:translate-x-0 lg:pt-9" data-sidebar data-sidebar-scroll-key="${escapeHtml(sidebarScrollKey)}">
         ${renderCollectionNav(page, context, headerVisible && options.collectionNavigation === "mobile")}
         ${renderNav(nav, page, options)}
       </aside>
@@ -369,7 +365,7 @@ function renderNav(nav: NavSection[], page: FibelPage, options: LayoutOptions) {
     if (!roots.length) return "";
     // A section with its own landing page is a link, never a toggle around that same link.
     if (roots.length === 1 && roots[0].meta.navTitle === label) return link(roots[0], true);
-    const folded = options.collapsedSections?.includes(label) ?? options.reader;
+    const folded = options.collapsedSections?.includes(label) ?? false;
     const open = !folded || roots.some((entry) => active.has(entry));
     return `<details class="group"${open ? " open" : ""}>
       <summary>${escapeHtml(label)}<span aria-hidden="true">${sectionChevronIcon()}</span></summary>
@@ -395,8 +391,9 @@ function renderLocaleMenu(page: FibelPage, context: FibelContext, placement: "he
   if (sameSlug.length < 2) return "";
   const current = sameSlug.find((candidate) => candidate.locale.code === page.locale.code) ?? page;
   const menuClass = placement === "header" ? "right-0 top-11" : "bottom-11 left-0 sm:left-auto sm:right-0";
+  const height = placement === "header" ? "h-9" : "h-7 pointer-coarse:h-11";
   return `<div class="relative" data-locale-menu>
-    <button class="inline-flex h-9 items-center gap-2 rounded-full border border-zinc-300 bg-white px-3 text-sm text-zinc-700 shadow-[0_1px_8px_rgb(0_0_0_/_0.04)] hover:border-zinc-400 dark:border-white/10 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10" type="button" data-locale-trigger aria-haspopup="listbox" aria-expanded="false">
+    <button class="inline-flex ${height} items-center gap-2 rounded-full border border-zinc-300 bg-white px-3 text-sm text-zinc-700 shadow-[0_1px_8px_rgb(0_0_0_/_0.04)] hover:border-zinc-400 dark:border-white/10 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10" type="button" data-locale-trigger aria-haspopup="listbox" aria-expanded="false">
       <span>${escapeHtml(current.locale.label)}</span>
       <span class="grid place-items-center text-zinc-400">${chevronIcon()}</span>
     </button>
@@ -425,13 +422,13 @@ function renderFooter(
   const agents = renderAgentSetup(page, context);
   const footerItems = [...context.footerItems, agents.button].filter(Boolean);
   if (links.length === 0 && context.config.locales.length < 2 && footerItems.length === 0) return "";
-  return `<footer class="border-t border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-950" data-fibel-footer>
-    <div class="mx-auto flex max-w-[120rem] flex-col gap-4 px-5 py-7 text-sm text-zinc-500 dark:text-zinc-400 md:flex-row md:items-center md:justify-between lg:px-8">
+  return `<footer class="relative z-30 border-t border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-950" data-fibel-footer>
+    <div class="flex flex-col gap-2 px-5 py-3 text-sm text-zinc-500 dark:text-zinc-400 md:flex-row md:items-center md:justify-between md:py-1.5 lg:px-8">
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span>© ${new Date().getFullYear()} ${escapeHtml(context.config.title)}</span>
         ${links.map((link) => `<a class="fibel-footer-link" href="${escapeHtml(resolveNavHref(link.value, page, context))}">${escapeHtml(link.label)}</a>`).join("")}
       </div>
-      <div class="flex flex-col gap-4 sm:flex-row sm:items-center md:ml-auto">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 md:ml-auto">
         ${footerItems.length > 0 ? `<div class="flex flex-wrap items-center gap-x-4 gap-y-2">${footerItems.join("")}</div>` : ""}
         <div class="flex items-center gap-2">
           ${themeToggle ? `<button class="fibel-icon-button md:hidden" type="button" data-theme-toggle aria-label="Toggle theme"><span data-theme-icon>${themeIcon(theme)}</span></button>` : ""}

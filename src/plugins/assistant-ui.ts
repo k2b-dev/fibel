@@ -185,29 +185,13 @@ export const assistantStyles = String.raw`
   position: relative;
   overflow: hidden;
   border-radius: .55rem;
-  background: #18181b;
-  color: #f4f4f5;
-}
-.fibel-assistant__bubble[data-rendered="true"] .code-toolbar {
-  position: absolute;
-  top: .35rem;
-  right: .35rem;
-  left: .65rem;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.fibel-assistant__bubble[data-rendered="true"] .code-language {
-  color: #a1a1aa;
-  font: .65rem/1.2 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  letter-spacing: .04em;
-  text-transform: uppercase;
+  background: var(--fibel-code-surface);
+  color: var(--fibel-code-ink);
 }
 .fibel-assistant__bubble[data-rendered="true"] .code-frame pre {
   overflow-x: auto;
   margin: 0;
-  padding: 2.35rem .75rem .75rem;
+  padding: .75rem 2.5rem .75rem .75rem;
 }
 .fibel-assistant__bubble[data-rendered="true"] .code-frame code {
   background: transparent;
@@ -215,27 +199,22 @@ export const assistantStyles = String.raw`
   color: inherit;
 }
 .fibel-assistant__bubble[data-rendered="true"] .code-copy {
+  position: absolute;
+  top: .35rem;
+  right: .35rem;
+  z-index: 1;
   display: inline-grid;
   width: 1.65rem;
   height: 1.65rem;
   place-items: center;
   border: 0;
   border-radius: .3rem;
-  background: rgb(255 255 255 / .09);
+  background: var(--fibel-code-surface);
   padding: 0;
-  color: #a1a1aa;
+  color: var(--fibel-accent);
   cursor: pointer;
 }
 .fibel-assistant__bubble[data-rendered="true"] .code-copy-icon svg { width: .75rem; height: .75rem; }
-.fibel-assistant__bubble[data-rendered="true"] .hl-comment { color: #71717a; }
-.fibel-assistant__bubble[data-rendered="true"] .hl-string { color: #6ee7b7; }
-.fibel-assistant__bubble[data-rendered="true"] .hl-number { color: #fcd34d; }
-.fibel-assistant__bubble[data-rendered="true"] .hl-keyword { color: #f6c453; }
-.fibel-assistant__bubble[data-rendered="true"] .hl-operator { color: #7dd3fc; }
-.fibel-assistant__bubble[data-rendered="true"] .hl-variable,
-.fibel-assistant__bubble[data-rendered="true"] .hl-parameter { color: #c4b5fd; }
-.fibel-assistant__bubble[data-rendered="true"] .hl-identifier { color: #a5f3fc; }
-.fibel-assistant__bubble[data-rendered="true"] .hl-function { color: #bae6fd; }
 .fibel-assistant__bubble[data-rendered="true"] .fibel-table-scroll {
   max-width: 100%;
   overflow-x: auto;
