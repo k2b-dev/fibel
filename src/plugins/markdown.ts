@@ -1,7 +1,7 @@
 import { Marked, type Renderer, type Tokens } from "marked";
-import { highlight } from "@k2b/stdlib";
 import type { FibelPlugin } from "../types";
 import { headingIds } from "../documents";
+import { highlightCode } from "../highlight";
 import { escapeHtml } from "../utils";
 
 export function markdownPlugin(): FibelPlugin {
@@ -89,7 +89,7 @@ function renderCode(token: Tokens.Code) {
   const label = language || "txt";
   const highlighted = highlightCode(token.text, language);
   const copyPayload = encodeCopyPayload(token.text);
-  return `<div class="code-frame" data-language="${escapeHtml(label)}"><div class="code-toolbar"><span class="code-language">${escapeHtml(label)}</span><button class="code-copy" type="button" data-copy-code="${copyPayload}" aria-label="Copy ${escapeHtml(label)} code"><span class="code-copy-icon" aria-hidden="true">${copyIcon()}</span></button></div><pre tabindex="0"><code>${highlighted}</code></pre></div>`;
+  return `<div class="code-frame" data-language="${escapeHtml(label)}"><button class="code-copy" type="button" data-copy-code="${copyPayload}" aria-label="Copy ${escapeHtml(label)} code"><span class="code-copy-icon" aria-hidden="true">${copyIcon()}</span></button><pre tabindex="0"><code>${highlighted}</code></pre></div>`;
 }
 
 function renderTable(this: Renderer, token: Tokens.Table) {
@@ -112,19 +112,6 @@ function safeAssistantHref(href: string) {
   if (/^(https?:|mailto:)/i.test(value)) return value;
   if (value && !value.startsWith("//") && !/^[a-z][a-z0-9+.-]*:/i.test(value)) return value;
   return undefined;
-}
-
-function highlightCode(code: string, language: string) {
-  if (["bash", "sh", "shell", "zsh"].includes(language)) return highlight.presets.shell(code);
-  if (["sql", "pgsql", "postgres", "postgresql", "mysql", "mariadb", "sqlite"].includes(language)) {
-    return highlight.presets.sql(code);
-  }
-  if (
-    ["js", "jsx", "javascript", "ts", "tsx", "typescript", "json", "css", "html", "xml"].includes(language)
-  ) {
-    return highlight.presets.code(code);
-  }
-  return highlight.escape(code);
 }
 
 function encodeCopyPayload(code: string) {

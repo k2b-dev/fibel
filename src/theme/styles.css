@@ -16,6 +16,16 @@
   --fibel-accent-foreground-strong: #6f470d;
   --fibel-accent-surface: #fffaf0;
   --fibel-focus-ring: var(--fibel-accent);
+  /* Code uses the colours of GitHub Light, and of GitHub Dark below. */
+  --fibel-code-surface: #f6f8fa;
+  --fibel-code-ink: #1f2328;
+  --fibel-code-comment: #59636e;
+  --fibel-code-keyword: #cf222e;
+  --fibel-code-string: #0a3069;
+  --fibel-code-constant: #0550ae;
+  --fibel-code-function: #6639ba;
+  --fibel-code-variable: #953800;
+  --fibel-code-tag: #116329;
   font-family: "Aptos", "Segoe UI", "Helvetica Neue", ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -34,6 +44,15 @@
   --fibel-accent-foreground: #f6c453;
   --fibel-accent-foreground-strong: #f6c453;
   --fibel-accent-surface: rgb(246 196 83 / 0.08);
+  --fibel-code-surface: #0d1117;
+  --fibel-code-ink: #f0f6fc;
+  --fibel-code-comment: #9198a1;
+  --fibel-code-keyword: #ff7b72;
+  --fibel-code-string: #a5d6ff;
+  --fibel-code-constant: #79c0ff;
+  --fibel-code-function: #d2a8ff;
+  --fibel-code-variable: #ffa657;
+  --fibel-code-tag: #7ee787;
 }
 
 @layer base {
@@ -234,7 +253,7 @@
   }
 
   .fibel-prose a {
-    @apply font-medium underline underline-offset-4;
+    @apply underline underline-offset-4;
     color: var(--fibel-accent-strong);
     text-decoration-color: color-mix(in srgb, var(--fibel-accent) 35%, transparent);
   }
@@ -260,71 +279,64 @@
   }
 
   .fibel-prose .code-frame {
-    @apply relative overflow-hidden rounded-md border border-zinc-200 bg-zinc-950 shadow-sm dark:border-white/10;
-  }
-
-  .fibel-prose .code-toolbar {
-    @apply absolute inset-x-2 top-2 z-10 flex items-center justify-between;
-  }
-
-  .fibel-prose .code-language {
-    @apply font-mono text-xs uppercase tracking-wide text-zinc-400;
+    @apply relative overflow-hidden rounded-md border border-zinc-200 dark:border-white/10;
+    background: var(--fibel-code-surface);
   }
 
   .fibel-prose .code-copy {
-    @apply inline-grid h-7 w-7 place-items-center rounded-md bg-white/8 text-zinc-400 transition hover:bg-white/12 hover:text-zinc-100;
+    @apply absolute right-2 top-2 z-10 inline-grid h-8 w-8 place-items-center rounded-md transition;
+    color: var(--fibel-accent);
+    background: var(--fibel-code-surface);
+  }
+
+  .fibel-prose .code-copy:hover {
+    background: color-mix(in srgb, var(--fibel-accent) 12%, var(--fibel-code-surface));
   }
 
   .fibel-prose .code-copy[data-copied="true"] {
-    @apply text-emerald-300;
+    @apply text-emerald-700 dark:text-emerald-300;
   }
 
   .fibel-prose .code-copy[data-copy-error="true"] {
-    @apply text-red-300;
+    @apply text-rose-700 dark:text-rose-300;
   }
 
   .fibel-prose .code-frame pre {
-    @apply overflow-x-auto p-4 pt-12 text-sm leading-6 text-slate-100;
+    @apply overflow-x-auto py-4 pl-4 pr-12 text-sm leading-6;
   }
 
   .fibel-prose .code-frame code {
-    @apply bg-transparent p-0 text-slate-100;
+    @apply bg-transparent p-0;
+    color: var(--fibel-code-ink);
   }
 
-  .fibel-prose .hl-comment {
-    @apply text-zinc-500;
+  /* Pages, the API reference and assistant answers share one set of code colours. */
+  .hl-comment {
+    color: var(--fibel-code-comment);
   }
 
-  .fibel-prose .hl-string {
-    @apply text-emerald-300;
+  :is(.hl-keyword, .hl-operator) {
+    color: var(--fibel-code-keyword);
   }
 
-  .fibel-prose .hl-number {
-    @apply text-amber-300;
+  .hl-string {
+    color: var(--fibel-code-string);
   }
 
-  .fibel-prose .hl-keyword {
-    @apply text-[#f6c453];
+  :is(.hl-number, .hl-constant, .hl-flag) {
+    color: var(--fibel-code-constant);
   }
 
-  .fibel-prose .hl-operator {
-    @apply text-sky-300;
+  .hl-function {
+    color: var(--fibel-code-function);
   }
 
-  .fibel-prose .hl-variable {
-    @apply text-violet-300;
+  :is(.hl-variable, .hl-parameter) {
+    color: var(--fibel-code-variable);
   }
 
-  .fibel-prose .hl-identifier {
-    @apply text-cyan-200;
-  }
-
-  .fibel-prose .hl-parameter {
-    @apply text-violet-300;
-  }
-
-  .fibel-prose .hl-function {
-    @apply text-sky-200;
+  .hl-tag {
+    color: var(--fibel-code-tag);
   }
 
   .fibel-prose .fibel-table-scroll {
@@ -525,24 +537,24 @@
 }
 @media (pointer: coarse) {
   .fibel-navigation :is(summary, a), .fibel-navigation .fibel-subnav a { min-height: 44px; }
-  .fibel-app main .heading-copy { min-width: 44px; min-height: 44px; }
+  .fibel-app main :is(.heading-copy, .code-copy) { min-width: 44px; min-height: 44px; }
 }
 @media (forced-colors: active) {
   .fibel-navigation a[aria-current] { outline: 1px solid Highlight; }
   .fibel-navigation .fibel-subnav { border-color: CanvasText; }
 }
 .fibel-reader main > article { min-width: 0; max-width: 46rem; }
-.fibel-reader-grid > main > article > div:first-child > h1 { font-size: clamp(2rem, 3vw, 2.65rem); line-height: 1.16; letter-spacing: -.04em; }
+.fibel-reader-grid > main > article > div:first-child > h1 { font-size: clamp(1.875rem, 2.65vw, 2.5rem); line-height: 1.16; letter-spacing: -.035em; }
 .fibel-reader-grid > main > article > div:first-child > p { font-size: 1.06rem; line-height: 1.65; margin-top: .8rem; }
 .fibel-reader-grid > main > article .page-chip { border: none; background: none; padding: 0; font-size: .78rem; font-weight: 400; color: color-mix(in srgb, currentColor 75%, transparent); }
 .fibel-reader-grid > main > article .page-chip > svg,
 .fibel-reader-grid > main > article .page-chip-action:not([data-copied], [data-copy-error]) { color: var(--fibel-accent); }
 .fibel-reader-grid > main > article .page-chip-accent { display: none; }
-.fibel-reader-grid > main > article .fibel-prose { font-size: 1rem; line-height: 1.75; overflow-wrap: anywhere; }
+.fibel-reader-grid > main > article .fibel-prose { font-size: 1rem; line-height: 1.7; overflow-wrap: anywhere; }
 .fibel-reader-grid > main > article .fibel-prose > :is(p, ul, ol, blockquote) { max-width: 72ch; }
 .fibel-reader-grid > main > article > .fibel-prose :is(h2,h3,h4) { border: 0; padding-top: 0; scroll-margin-top: 0; line-height: 1.3; }
-.fibel-reader-grid > main > article > .fibel-prose h2 { font-size: 1.6rem; margin-top: 2.5rem; }
-.fibel-reader-grid > main > article > .fibel-prose h3 { font-size: 1.25rem; }
+.fibel-reader-grid > main > article > .fibel-prose h2 { font-size: 1.47rem; margin-top: 2.25rem; }
+.fibel-reader-grid > main > article > .fibel-prose h3 { font-size: 1.2rem; }
 .fibel-reader-grid > main > article > .fibel-prose h4 { font-size: 1.1rem; }
 .fibel-reader-grid > main > article > .fibel-prose pre { overflow-wrap: normal; }
 .fibel-outline { display: none; }
