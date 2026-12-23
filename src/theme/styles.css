@@ -57,10 +57,18 @@
 
 @layer base {
   html {
-    /* A short page keeps the room for a scrollbar, so the right column stays in place too. */
-    scrollbar-gutter: stable;
     /* A jump ends below the small header. */
     scroll-padding-top: calc(var(--fibel-nav-compact) + 1.5rem);
+  }
+
+  /* The API details stick right below the header, so focus inside them never scrolls the page. */
+  html:has(.api-ref) {
+    scroll-padding-top: var(--fibel-nav-compact);
+  }
+
+  /* A short page keeps the room for a scrollbar, so the outline stays in place too. */
+  @media (min-width: 75rem) {
+    html { scrollbar-gutter: stable; }
   }
 
   body {
@@ -357,6 +365,11 @@
 
   .fibel-prose :is(th, td) + :is(th, td) {
     @apply border-l border-l-zinc-200 dark:border-l-white/10;
+  }
+
+  /* A column stays as wide as its longest word. A table that needs more room scrolls. */
+  .fibel-prose :is(th, td) {
+    overflow-wrap: break-word;
   }
 
   .fibel-prose tbody tr:hover {

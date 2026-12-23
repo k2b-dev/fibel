@@ -423,12 +423,12 @@ function renderFooter(
   const footerItems = [...context.footerItems, agents.button].filter(Boolean);
   if (links.length === 0 && context.config.locales.length < 2 && footerItems.length === 0) return "";
   return `<footer class="relative z-30 border-t border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-950" data-fibel-footer>
-    <div class="flex flex-col gap-2 px-5 py-3 text-sm text-zinc-500 dark:text-zinc-400 md:flex-row md:items-center md:justify-between md:py-1.5 lg:px-8">
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div class="flex flex-col gap-1 px-5 py-1.5 text-[.8125rem] text-zinc-500 dark:text-zinc-400 md:flex-row md:items-center md:justify-between md:gap-2 md:text-sm lg:px-8">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 md:gap-x-4">
         <span>© ${new Date().getFullYear()} ${escapeHtml(context.config.title)}</span>
         ${links.map((link) => `<a class="fibel-footer-link" href="${escapeHtml(resolveNavHref(link.value, page, context))}">${escapeHtml(link.label)}</a>`).join("")}
       </div>
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 md:ml-auto">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 md:ml-auto md:gap-x-4">
         ${footerItems.length > 0 ? `<div class="flex flex-wrap items-center gap-x-4 gap-y-2">${footerItems.join("")}</div>` : ""}
         <div class="flex items-center gap-2">
           ${themeToggle ? `<button class="fibel-icon-button md:hidden" type="button" data-theme-toggle aria-label="Toggle theme"><span data-theme-icon>${themeIcon(theme)}</span></button>` : ""}
