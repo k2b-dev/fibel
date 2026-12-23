@@ -57,10 +57,13 @@
 
 @layer base {
   html {
-    /* A short page keeps the room for a scrollbar, so the right column stays in place too. */
-    scrollbar-gutter: stable;
     /* A jump ends below the small header. */
     scroll-padding-top: calc(var(--fibel-nav-compact) + 1.5rem);
+  }
+
+  /* A short page keeps the room for a scrollbar, so the outline stays in place too. */
+  @media (min-width: 75rem) {
+    html { scrollbar-gutter: stable; }
   }
 
   body {

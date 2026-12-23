@@ -183,6 +183,8 @@
 .api-pane[hidden] { display: none; }
 .api-pane { min-width: 0; padding: 1rem 0; }
 .api-detail { min-width: 0; container-type: inline-size; }
+/* The details stay in view, so focus inside them never scrolls the page. */
+.api-detail * { scroll-margin-top: -1.5rem; }
 .api-detail h2 { font: 600 1.8rem/1.26 var(--api-face); letter-spacing: -.04em; }
 .api-detail h3 { margin-top: 1.35rem; padding-bottom: .3rem; font-size: .93rem; font-weight: 600; letter-spacing: -.015em; }
 .api-detail h3:not(#responses) { border-bottom: 1px solid var(--api-line); }
