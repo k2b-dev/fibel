@@ -61,6 +61,11 @@
     scroll-padding-top: calc(var(--fibel-nav-compact) + 1.5rem);
   }
 
+  /* The API details stick right below the header, so focus inside them never scrolls the page. */
+  html:has(.api-ref) {
+    scroll-padding-top: var(--fibel-nav-compact);
+  }
+
   /* A short page keeps the room for a scrollbar, so the outline stays in place too. */
   @media (min-width: 75rem) {
     html { scrollbar-gutter: stable; }
